@@ -517,74 +517,12 @@ function renderServicio(d) {
   if (d.avisos && d.avisos.length) { err.textContent = d.avisos.join(" · "); err.hidden = false; }
 }
 
-// ============ PANEL COACH (?vista=coach&c=Antonio&k=…) · despacho de cada coach, solo sus clientas ============
-function renderCoach(d) {
-  document.body.classList.add("ceo");
-  const k = d.coach || "";
-  document.title = "Mis métricas · " + k;
-  document.getElementById("weekTitle").textContent = "Métricas de " + k + " · mis clientas";
-  const O = d.objetivos || {}, ex = d.exito || {}, ad = d.adherencia || {}, ab = d.abandono || {}, sa = d.satisfaccion || {}, cu = d.cumplimiento || {}, rn = d.renovacion || {};
-  const eP = pc(ex.si, (ex.si || 0) + (ex.no || 0)), aP = pc(ad.ok, ad.n), abT = pc(ab.total && ab.total.ab, ab.total && ab.total.n), abA = pc(ab.anio && ab.anio.ab, ab.anio && ab.anio.n);
-  const rm = rn.mes, rmP = rm ? pc(rm.renovadas, rm.aRenovar) : null, raP = rn.anio ? pc(rn.anio.renovadas, rn.anio.aRenovar) : null;
-  const S = o => o && o.media;
-  let h = sec("Mis clientas · cómo estamos hoy") + '<div class="grid">' +
-    bigCard("Clientas activas", "Estado ALTA en el CRM", d.activas, "", "neutral", "Asignadas a " + esc(k)) +
-    bigCard("% de éxito", "Clientas revisadas", nf(eP, 1), "%", sem(eP, O.exito, 8), (ex.si || 0) + " SÍ de " + ((ex.si || 0) + (ex.no || 0)), "objetivo " + O.exito + "%") +
-    bigCard("Adherencia", "Acaban su programa inicial", nf(aP, 1), "%", sem(aP, O.adherencia, 8), (ad.ok || 0) + " de " + (ad.n || 0) + " que empezaron hace ≥ 6 meses", "objetivo " + O.adherencia + "%") +
-    bigCard("Abandono total", "Desde que hay CRM", nf(abT, 1), "%", sem(abT, O.abandono, 4, true), ab.total ? ab.total.ab + " de " + ab.total.n + " clientas" : "", "máx. " + O.abandono + "%") +
-    bigCard("Abandono " + (ab.anio && ab.anio.y || ""), "Clientas que empezaron este año", nf(abA, 1), "%", sem(abA, O.abandono, 4, true), ab.anio ? ab.anio.ab + " de " + ab.anio.n + " clientas" : "", "máx. " + O.abandono + "%") +
-    bigCard("Satisfacción con el coach", "Client Vision · media", nf(S(sa.coach), 2), "", sem(S(sa.coach), O.satisfaccion, 1), (sa.coach ? sa.coach.n : 0) + " respuestas", "objetivo " + nf(O.satisfaccion, 1)) +
-    bigCard("Satisfacción con los resultados", "Client Vision · media", nf(S(sa.resultados), 2), "", sem(S(sa.resultados), O.satisfaccion, 1), (sa.resultados ? sa.resultados.n : 0) + " respuestas", "objetivo " + nf(O.satisfaccion, 1)) +
-    bigCard("Satisfacción con el programa", "Client Vision · media", nf(S(sa.programa), 2), "", sem(S(sa.programa), O.satisfaccion, 1), (sa.programa ? sa.programa.n : 0) + " respuestas", "objetivo " + nf(O.satisfaccion, 1)) +
-    bigCard("Cumplimiento", "TrainerStudio · últimos 30 días", nf(cu.cumplimiento, 1), "%", sem(cu.cumplimiento, O.cumplimiento, 10), "Media de " + (cu.n || 0) + " clientas activas", "objetivo " + O.cumplimiento + "%") +
-    bigCard("Kg perdidos", "Media clientas activas", cu.kg != null ? nf(cu.kg, 1) : null, " kg", "neutral", "Desde su primera medición en TrainerStudio") +
-    bigCard("Cintura", "Media clientas activas", cu.cm != null ? nf(cu.cm, 1) : null, " cm", "neutral", "Desde su primera medición en TrainerStudio") +
-    bigCard("Renovación " + (rm ? rm.nombre.toLowerCase() : "del mes"), "Mis clientas que tocaba renovar", nf(rmP), "%", sem(rmP, O.renovacion, 15), rm ? rm.renovadas + " de " + rm.aRenovar + " renuevan" : "Sin página del mes", "objetivo " + O.renovacion + "%") +
-    bigCard("Renovación " + (rn.anio ? rn.anio.y : ""), "Acumulado del año", nf(raP, 1), "%", sem(raP, O.renovacion, 15), rn.anio ? rn.anio.renovadas + " de " + rn.anio.aRenovar + " renuevan" : "", "objetivo " + O.renovacion + "%") +
-    '</div>';
-  // Riesgo
-  const rg = d.riesgo || [], dz = d.desaparecidas || [];
-  let t3 = rg.length ? '<table class="tbl"><tr><th>Clienta</th><th>Fase</th><th class="n">30 días</th><th class="n">7 días</th><th class="n">Último entreno</th></tr>' +
-    rg.map(r => '<tr><td>' + esc(r.nombre) + '</td><td>' + esc(r.fase) + '</td><td class="n"><b class="' + (r.c30 < 30 ? "red" : "amber") + '">' + nf(r.c30) + '%</b></td><td class="n">' + (r.c7 == null ? "—" : nf(r.c7) + "%") + '</td><td class="n">' + (r.ultimo ? fdate(r.ultimo) : "—") + '</td></tr>').join("") + '</table>'
-    : '<div class="foot" style="padding:6px">Ninguna clienta tuya por debajo del ' + O.riesgo + '% 🎉</div>';
-  if (dz.length) t3 += '<div class="foot" style="padding:8px 8px 4px"><b style="color:var(--red)">Desaparecidas (abandono, aún en ALTA):</b> ' + dz.map(z => esc(z.nombre) + " (" + esc(z.fase) + ")").join(" · ") + '</div>';
-  h += sec("Clientas en riesgo · cumplimiento &lt; " + O.riesgo + "% en 30 días (" + rg.length + ")") + '<div class="box">' + t3 + '</div>';
-  // Renovaciones
-  if (rn.meses && rn.meses.length) {
-    const lista = rm && rm.lista && rm.lista.length ? '<table class="tbl"><tr><th>Clienta</th><th class="n">Renovación nº</th><th class="n">¿Renueva?</th></tr>' +
-      rm.lista.map(r => '<tr><td>' + esc(r.nombre) + '</td><td class="n">' + r.n + '</td><td class="n">' + (r.renueva ? '<b class="green">Sí</b>' : '<b class="red">No</b>') + '</td></tr>').join("") + '</table>'
-      : '<div class="foot" style="padding:6px">Este mes no te toca ninguna renovación.</div>';
-    h += sec("Mis renovaciones " + (rn.anio ? rn.anio.y : "")) + '<div><div class="chart"><div class="legend"><span>% que renueva cada mes · línea = objetivo ' + O.renovacion + '%</span></div>' + barsRenov(rn.meses, O.renovacion) + '</div>' +
-      '<div class="box"><div class="legend" style="padding:4px 8px 0">' + esc(rm ? rm.nombre.toLowerCase() : "") + '</div>' + lista + '</div></div>';
-  }
-  // Por fase
-  const FAS = ["Fase 1", "Fase 2", "Fase 3", "Fase 4", "Recurrencia"], fz = cu.porFase || {};
-  let t1 = '<table class="tbl"><tr><th>Fase</th><th class="n">Activas</th><th class="n">Cumplimiento</th><th class="n">Peso</th><th class="n">Cintura</th></tr>';
-  FAS.forEach(f => { const r = fz[f] || {};
-    t1 += '<tr><td>' + f + '</td><td class="n">' + (r.activas || 0) + '</td><td class="n">' + (r.n ? '<b class="' + sem(r.v, O.cumplimiento, 10) + '">' + nf(r.v, 1) + '%</b> <span class="pill">' + r.n + '</span>' : '<span style="color:var(--muted)">—</span>') + '</td>' +
-      '<td class="n">' + (r.kg != null ? "−" + nf(r.kg, 1) + " kg" : "—") + '</td><td class="n">' + (r.cm != null ? "−" + nf(r.cm, 1) + " cm" : "—") + '</td></tr>'; });
-  t1 += '</table>';
-  const CVM = { 1: "mes 3", 2: "mes 5", 3: "mes 8", 4: "mes 11" }, sf = sa.porFase || {};
-  let t2 = '<table class="tbl"><tr><th>Client Vision</th><th class="n">Respuestas</th><th class="n">Resultados</th><th class="n">Programa</th><th class="n">Coach</th></tr>';
-  [1, 2, 3, 4].forEach(f => { const r = sf[f] || {}; const v = o => o && o.n ? '<b class="' + sem(o.media, O.satisfaccion, 1) + '">' + nf(o.media, 2) + '</b>' : '<span style="color:var(--muted)">—</span>';
-    t2 += '<tr><td>Fase ' + f + ' <span class="pill">' + CVM[f] + '</span></td><td class="n">' + (r.respuestas || 0) + '</td><td class="n">' + v(r.resultados) + '</td><td class="n">' + v(r.programa) + '</td><td class="n">' + v(r.coach) + '</td></tr>'; });
-  t2 += '</table>';
-  h += sec("Por fase · cumplimiento y cuerpo (TrainerStudio, clientas activas)") + '<div class="box">' + t1 + '</div>';
-  h += sec("Por fase · satisfacción (Client Vision)") + '<div class="box">' + t2 + '</div>';
-  h += '<div class="note" style="margin-top:-6px">Solo cuentan tus clientas. Notion y Client Vision se leen en directo (caché de 3 h). TrainerStudio se copia cada mañana: datos del ' + fdate(d.tsActualizado) + '. Riesgo = clientas activas con menos del ' + O.riesgo + '% de cumplimiento en los últimos 30 días.</div>';
-  document.getElementById("ceo").innerHTML = h;
-  const t = new Date(d.updatedAt);
-  document.getElementById("stamp").textContent = "Actualizado " + t.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
-  const err = document.getElementById("err");
-  if (d.avisos && d.avisos.length) { err.textContent = d.avisos.join(" · "); err.hidden = false; }
-}
-
 const API = "https://script.google.com/macros/s/AKfycbxWSdheRFPwOYmyp8M4936GVyqja6qCNxXYe6JKiPp2t9iHZnGIHvNUJgFL9s3IZ5RHXg/exec?format=json";
 let VISTA = new URLSearchParams(location.search).get("vista") || "";
-function onData(data) { const err = document.getElementById("err"); err.hidden = true; if (VISTA === "servicio") { renderServicio(data); return; } if (VISTA === "coach") { if (!data.coach) { err.textContent = "Panel aún no activado. Avisa a Alberto."; err.hidden = false; return; } renderCoach(data); return; } render(data); const avisos = []; if (data.pagosError) avisos.push("Pago único no disponible (" + data.pagosError + ")"); if (data.setterError && VISTA === "setter") avisos.push("Métricas de setter no disponibles (" + data.setterError + ")"); if (data.objetivoSemanaError) avisos.push("Objetivo semanal no disponible (" + data.objetivoSemanaError + ")"); if (data.objetivoError) avisos.push("Objetivos no disponibles (" + data.objetivoError + ")"); if (avisos.length) { err.textContent = avisos.join(" · "); err.hidden = false; } }
+function onData(data) { const err = document.getElementById("err"); err.hidden = true; if (VISTA === "servicio") { renderServicio(data); return; } render(data); const avisos = []; if (data.pagosError) avisos.push("Pago único no disponible (" + data.pagosError + ")"); if (data.setterError && VISTA === "setter") avisos.push("Métricas de setter no disponibles (" + data.setterError + ")"); if (data.objetivoSemanaError) avisos.push("Objetivo semanal no disponible (" + data.objetivoSemanaError + ")"); if (data.objetivoError) avisos.push("Objetivos no disponibles (" + data.objetivoError + ")"); if (avisos.length) { err.textContent = avisos.join(" · "); err.hidden = false; } }
 function load() {
   const err = document.getElementById("err");
-  fetch(API + (VISTA === "ceo" ? "&vista=ceo" : VISTA === "servicio" ? "&vista=servicio&k=" + encodeURIComponent(new URLSearchParams(location.search).get("k") || "") : VISTA === "coach" ? "&vista=coach&c=" + encodeURIComponent(new URLSearchParams(location.search).get("c") || "") + "&k=" + encodeURIComponent(new URLSearchParams(location.search).get("k") || "") : "") + "&t=" + Date.now(), { credentials: "omit", cache: "no-store" })
+  fetch(API + (VISTA === "ceo" ? "&vista=ceo" : VISTA === "servicio" ? "&vista=servicio&k=" + encodeURIComponent(new URLSearchParams(location.search).get("k") || "") : "") + "&t=" + Date.now(), { credentials: "omit", cache: "no-store" })
     .then(r => r.json())
     .then(data => { if (data.error) throw new Error(data.error); onData(data); })
     .catch(e => { err.textContent = "No se pudieron cargar las métricas (" + (e && e.message || e) + "). Reintentando…"; err.hidden = false; });
