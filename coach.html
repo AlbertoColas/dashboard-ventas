@@ -91,8 +91,8 @@
   <div id="app"></div>
 </div>
 <script>
-// Apps Script "Panel Coaches" (proyecto independiente del Dashboard Closer). Pega aquí la URL /exec al publicarlo.
-const API = "";
+// Apps Script "Panel Coaches" (proyecto independiente del Dashboard Closer)
+const API = "https://script.google.com/macros/s/AKfycbzr-bDngj1g-pIlg4zW4tQQSIXoJ7bo1TJuZaAaDneqQbf5ccKdPdoHmU6CNUwjUg85/exec";
 const Q = new URLSearchParams(location.search);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = (x, d) => (x === null || x === undefined || isNaN(x)) ? "—" : Number(x).toLocaleString("es-ES", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
@@ -231,7 +231,7 @@ function load() {
       if (!d.coach) { app.innerHTML = '<div class="msg"><b>Tu panel se está activando</b>En cuanto Alberto lo publique verás aquí tus métricas.</div>'; document.getElementById("stamp").textContent = ""; return; }
       render(d);
     })
-    .catch(e => { if (!app.innerHTML) app.innerHTML = '<div class="msg"><b>No se pudieron cargar tus métricas</b>Se reintentará en unos minutos.</div>'; });
+    .catch(e => { if (!app.querySelector("h2")) { app.innerHTML = '<div class="msg"><b>Tu panel se está activando</b>En cuanto esté listo verás aquí tus métricas. Se comprueba solo cada 10 minutos.</div>'; document.getElementById("stamp").textContent = ""; } });
 }
 load();
 setInterval(load, 10 * 60 * 1000);
