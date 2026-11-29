@@ -91,7 +91,8 @@
   <div id="app"></div>
 </div>
 <script>
-const API = "https://script.google.com/macros/s/AKfycbxWSdheRFPwOYmyp8M4936GVyqja6qCNxXYe6JKiPp2t9iHZnGIHvNUJgFL9s3IZ5RHXg/exec?format=json";
+// Apps Script "Panel Coaches" (proyecto independiente del Dashboard Closer). Pega aquí la URL /exec al publicarlo.
+const API = "";
 const Q = new URLSearchParams(location.search);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = (x, d) => (x === null || x === undefined || isNaN(x)) ? "—" : Number(x).toLocaleString("es-ES", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
@@ -222,7 +223,8 @@ function render(d) {
 function load() {
   const app = document.getElementById("app");
   if (!Q.get("c") || !Q.get("k")) { app.innerHTML = '<div class="msg"><b>Falta el enlace completo</b>Pide a Alberto el enlace de tu panel.</div>'; return; }
-  fetch(API + "&vista=coach&c=" + encodeURIComponent(Q.get("c")) + "&k=" + encodeURIComponent(Q.get("k")) + "&t=" + Date.now(), { credentials: "omit", cache: "no-store" })
+  if (!API) { app.innerHTML = '<div class="msg"><b>Tu panel se está activando</b>En cuanto Alberto lo publique verás aquí tus métricas.</div>'; document.getElementById("stamp").textContent = ""; return; }
+  fetch(API + "?c=" + encodeURIComponent(Q.get("c")) + "&k=" + encodeURIComponent(Q.get("k")) + "&t=" + Date.now(), { credentials: "omit", cache: "no-store" })
     .then(r => r.json())
     .then(d => {
       if (d.error) { app.innerHTML = '<div class="msg"><b>Acceso no autorizado</b>Revisa que el enlace esté completo o avisa a Alberto.</div>'; return; }
