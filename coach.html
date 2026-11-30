@@ -91,7 +91,7 @@
   <div id="app"></div>
 </div>
 <script>
-// Apps Script "Panel Coaches" (proyecto independiente del Dashboard Closer)
+// Apps Script "Panel Coaches" (proyecto independiente del Dashboard Closer). Se llama con ?coach=…: Google reserva el parámetro "c" en /exec y da error 400.
 const API = "https://script.google.com/macros/s/AKfycbzr-bDngj1g-pIlg4zW4tQQSIXoJ7bo1TJuZaAaDneqQbf5ccKdPdoHmU6CNUwjUg85/exec";
 const Q = new URLSearchParams(location.search);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -224,7 +224,7 @@ function load() {
   const app = document.getElementById("app");
   if (!Q.get("c") || !Q.get("k")) { app.innerHTML = '<div class="msg"><b>Falta el enlace completo</b>Pide a Alberto el enlace de tu panel.</div>'; return; }
   if (!API) { app.innerHTML = '<div class="msg"><b>Tu panel se está activando</b>En cuanto Alberto lo publique verás aquí tus métricas.</div>'; document.getElementById("stamp").textContent = ""; return; }
-  fetch(API + "?c=" + encodeURIComponent(Q.get("c")) + "&k=" + encodeURIComponent(Q.get("k")) + "&t=" + Date.now(), { credentials: "omit", cache: "no-store" })
+  fetch(API + "?coach=" + encodeURIComponent(Q.get("c")) + "&k=" + encodeURIComponent(Q.get("k")) + "&t=" + Date.now(), { credentials: "omit", cache: "no-store" })
     .then(r => r.json())
     .then(d => {
       if (d.error) { app.innerHTML = '<div class="msg"><b>Acceso no autorizado</b>Revisa que el enlace esté completo o avisa a Alberto.</div>'; return; }
