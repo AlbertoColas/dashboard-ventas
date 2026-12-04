@@ -191,34 +191,45 @@ function render(d) {
     h += '<h2>Objetivos del trimestre <span>' + esc(T.nombre) + ' · del ' + fdate(T.desde) + ' al ' + fdate(T.hasta) + '</span></h2><div class="goals">' + T.objetivos.map(g => goalHtml(g, d)).join("") + '</div>';
   }
 
-  // 2) Carga de trabajo
-  const cr = d.cargaRef || { sana: [45, 55], critica: 60 }, cg = d.carga || 0, max = 75, pos = Math.min(100, cg / max * 100);
-  const cc = cg >= cr.critica ? "r" : cg > cr.sana[1] ? "a" : cg >= cr.sana[0] ? "g" : "";
-  h += '<h2>Tu carga de trabajo <span>clientas ponderadas por fase</span></h2><div class="load"><div><div class="big ' + cc + '">' + nf(cg, 1) + '</div><div class="m" style="font-size:12px">' + d.activas + ' clientas activas</div></div>' +
-    '<div><div class="scale"><b style="left:' + pos + '%"></b></div><div class="scale-l"><span style="left:0;transform:none">0</span><span style="left:' + (cr.sana[0] / max * 100) + '%">' + cr.sana[0] + '</span><span style="left:' + (cr.sana[1] / max * 100) + '%">' + cr.sana[1] + '</span><span style="left:' + (cr.critica / max * 100) + '%">' + cr.critica + '</span></div>' +
-    '<div class="m" style="font-size:12px;margin-top:4px">Zona sana ' + cr.sana[0] + '–' + cr.sana[1] + ', crítica desde ' + cr.critica + '. Fase 1 = 1,3 · Fase 2 y Fase 3/4 Premium = 1 · Fase 3/4 Basic = 0,7 · Recurrencia Premium = 0,8 · Recurrencia = 0,5</div></div></div>';
+  // 2) Carga de trabajo (sobre 10)
+  const cr = d.cargaRef || { escala: 5, holgada: 6, sana: [6, 8], alta: 9 }, c10 = d.carga10 != null ? d.carga10 : (d.carga || 0) / (cr.escala || 5), pos = Math.min(100, c10 * 10);
+  const cc = c10 >= cr.alta ? "r" : c10 > cr.sana[1] ? "a" : c10 >= cr.sana[0] ? "g" : "";
+  const cTxt = c10 >= cr.alta ? "Crítica" : c10 > cr.sana[1] ? "Alta" : c10 >= cr.sana[0] ? "Sana" : "Holgada";
+  h += '<h2>Tu carga de trabajo <span>sobre 10 · según cuántas clientas tienes y en qué fase están</span></h2><div class="load"><div><div class="big ' + cc + '">' + nf(c10, 1) + '<small style="font-size:15px;color:var(--muted)"> / 10</small></div><div class="m" style="font-size:12px">' + cTxt + ' · ' + d.activas + ' clientas activas</div></div>' +
+    '<div><div class="scale" style="background:linear-gradient(90deg,var(--grey-soft) 0 ' + cr.sana[0] * 10 + '%,var(--green-soft) ' + cr.sana[0] * 10 + '% ' + cr.sana[1] * 10 + '%,var(--amber-soft) ' + cr.sana[1] * 10 + '% ' + cr.alta * 10 + '%,var(--red-soft) ' + cr.alta * 10 + '% 100%)"><b style="left:' + pos + '%"></b></div>' +
+    '<div class="scale-l"><span style="left:0;transform:none">0</span><span style="left:' + cr.sana[0] * 10 + '%">' + cr.sana[0] + '</span><span style="left:' + cr.sana[1] * 10 + '%">' + cr.sana[1] + '</span><span style="left:' + cr.alta * 10 + '%">' + cr.alta + '</span><span style="left:100%;transform:translateX(-100%)">10</span></div>' +
+    '<div class="m" style="font-size:12px;margin-top:6px">Hasta ' + cr.sana[0] + ' holgada · ' + cr.sana[0] + '–' + cr.sana[1] + ' sana · ' + cr.sana[1] + '–' + cr.alta + ' alta · desde ' + cr.alta + ' crítica. ' +
+    'Cada clienta suma según el trabajo que da su fase: Fase 1 = 1,3 · Fase 2 y Fase 3/4 Premium = 1 · Fase 3/4 Basic = 0,7 · Recurrencia Premium = 0,8 · Recurrencia = 0,5. ' +
+    'Tus ' + d.activas + ' clientas suman ' + nf(d.carga, 1) + ' puntos; cada ' + (cr.escala || 5) + ' puntos es 1 de carga (10/10 = ' + 10 * (cr.escala || 5) + ' puntos).</div></div></div>';
 
   // 3) Cómo va tu servicio
   const eP = pc(ex.si, (ex.si || 0) + (ex.no || 0)), aP = pc(ad.ok, ad.n), abA = pc(ab.anio && ab.anio.ab, ab.anio && ab.anio.n), raP = rn.anio ? pc(rn.anio.renovadas, rn.anio.aRenovar) : null;
   const S = o => o && o.n ? o.media : null;
   h += '<h2>Cómo va tu servicio <span>acumulado de todas tus clientas</span></h2><div class="grid">' +
-    card("% de éxito", '<span class="src">NOTION</span>Clientas revisadas · objetivo ' + O.exito + "%", nf(eP, 1), "%", sem(eP, O.exito, 8), (ex.si || 0) + " SÍ de " + ((ex.si || 0) + (ex.no || 0))) +
+    card("% de éxito", '<span class="src">NOTION</span>Clientas revisadas · objetivo ' + O.exito + "%", nf(eP, 1), "%", sem(eP, O.exito, 8), (ex.si || 0) + " SÍ de " + ((ex.si || 0) + (ex.no || 0)) + '<div style="margin-top:6px">SÍ = ha logrado de verdad al menos uno de sus objetivos en Notion (corto/medio o largo plazo). Si no lo logra, es NO aunque esté contenta.</div>') +
     card("Renovación " + (rn.anio ? rn.anio.y : ""), '<span class="src">NOTION</span>Acumulado del año · objetivo ' + O.renovacion + "%", nf(raP, 0), "%", sem(raP, O.renovacion, 15), rn.anio ? rn.anio.renovadas + " de " + rn.anio.aRenovar + " renuevan" : "") +
     card("Satisfacción con los resultados", '<span class="src">CLIENT VISION</span>Objetivo ' + nf(O.satisfaccion, 1), nf(S(sa.resultados), 2), "", sem(S(sa.resultados), O.satisfaccion, 1), (sa.resultados ? sa.resultados.n : 0) + " respuestas") +
     card("Satisfacción contigo", '<span class="src">CLIENT VISION</span>Objetivo ' + nf(O.satisfaccion, 1), nf(S(sa.coach), 2), "", sem(S(sa.coach), O.satisfaccion, 1), (sa.coach ? sa.coach.n : 0) + " respuestas") +
-    card("Cumplimiento de entrenos", '<span class="src">TRAINERSTUDIO</span>Últimos 30 días · objetivo ' + O.cumplimiento + "%", nf(cu.cumplimiento, 0), "%", sem(cu.cumplimiento, O.cumplimiento, 10), "Media de " + (cu.n || 0) + " clientas activas") +
+    card("Cumplimiento de entrenos", '<span class="src">TRAINERSTUDIO</span>Últimos 30 días · objetivo ' + O.cumplimiento + "%", nf(cu.cumplimiento, 0), "%", sem(cu.cumplimiento, O.cumplimiento, 10), "Media de " + (cu.n || 0) + " clientas activas" + ' · <a href="#evol" style="color:var(--gold);font-weight:600;text-decoration:none">ver evolución ↓</a>') +
     card("Adherencia", '<span class="src">NOTION</span>Acaban su programa inicial · objetivo ' + O.adherencia + "%", nf(aP, 0), "%", sem(aP, O.adherencia, 8), (ad.ok || 0) + " de " + (ad.n || 0) + " que empezaron hace 6 meses o más") +
     card("Abandono " + (ab.anio && ab.anio.y || ""), '<span class="src">NOTION</span>Clientas que empezaron este año · máx. ' + O.abandono + "%", nf(abA, 1), "%", sem(abA, O.abandono, 4, true), ab.anio ? ab.anio.ab + " de " + ab.anio.n + " clientas" : "") +
     card("Resultados de tus clientas", '<span class="src">TRAINERSTUDIO</span>Media de las activas desde su 1ª medición', cu.kg != null ? "−" + nf(cu.kg, 1) : null, " kg", "neutral", cu.cm != null ? "−" + nf(cu.cm, 1) + " cm de cintura" : "") +
     '</div>';
 
-  // 4) Dónde poner el foco
-  const rg = d.riesgo || [], dz = d.desaparecidas || [], rm = rn.mes;
-  let foco = '<div class="box"><table><tr><th>Clienta</th><th>Fase</th><th class="n">30 días</th><th class="n">7 días</th></tr>' +
+  // 4) Dónde poner el foco: rojo del semáforo de la última reunión + cumplimiento ≤ 50 %
+  const rg = d.riesgo || [], dz = d.desaparecidas || [], sm = d.semaforo;
+  const corta = t => t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, "") + "…" : t;
+  let semBox = '<div class="box"><table><tr><th>Clienta</th><th>Situación</th></tr>' +
+    (!sm ? '<tr><td colspan="2" class="empty">No se ha encontrado el semáforo de la última reunión.</td></tr>'
+      : sm.rojo.length ? sm.rojo.map(r => '<tr><td style="vertical-align:top"><span class="r">' + esc(r.nombre) + '</span></td><td style="white-space:normal;color:var(--muted)" title="' + esc(r.nota) + '">' + esc(corta(r.nota)) + '</td></tr>').join("")
+      : '<tr><td colspan="2" class="empty">Nadie en rojo en la reunión del ' + fdate(sm.fecha) + ' ✅</td></tr>') + '</table></div>';
+  let cumBox = '<div class="box"><table><tr><th>Clienta</th><th>Fase</th><th class="n">30 días</th><th class="n">7 días</th></tr>' +
     (rg.length ? rg.map(r => '<tr><td>' + esc(r.nombre) + '</td><td>' + esc(r.fase) + '</td><td class="n"><span class="' + (r.c30 < 30 ? "r" : "a") + '">' + nf(r.c30) + '%</span></td><td class="n">' + (r.c7 == null ? "—" : nf(r.c7) + "%") + '</td></tr>').join("")
-      : '<tr><td colspan="4" class="empty">Ninguna clienta por debajo del ' + O.riesgo + '% de cumplimiento 🎉</td></tr>') + '</table>' +
+      : '<tr><td colspan="4" class="empty">Ninguna clienta con un ' + O.riesgo + '% de cumplimiento o menos 🎉</td></tr>') + '</table>' +
     (dz.length ? '<div class="empty"><span class="r">Desaparecidas</span> (abandono, aún en ALTA): ' + dz.map(z => esc(z.nombre) + ' <span class="pill">' + esc(z.fase) + '</span>').join(" ") + '</div>' : "") + '</div>';
-  h += '<h2>Dónde poner el foco <span>cumplimiento &lt; ' + O.riesgo + '% en 30 días (' + rg.length + ')</span></h2>' + foco;
+  h += '<h2>Dónde poner el foco</h2><div class="two">' +
+    '<div><div class="m" style="font-size:12px;margin:0 0 6px"><span class="src">NOTION</span>🔴 En rojo en el semáforo de la reunión' + (sm ? ' del ' + fdate(sm.fecha) + (sm.url ? ' · <a href="' + esc(sm.url) + '" target="_blank" style="color:var(--gold)">abrir</a>' : "") : "") + ' (' + (sm ? sm.rojo.length : 0) + ')</div>' + semBox + '</div>' +
+    '<div><div class="m" style="font-size:12px;margin:0 0 6px"><span class="src">TRAINERSTUDIO</span>Cumplimiento del ' + O.riesgo + '% o menos en 30 días (' + rg.length + ')</div>' + cumBox + '</div></div>';
 
   // 5) Por fase
   const FAS = ["Fase 1", "Fase 2", "Fase 3", "Fase 4", "Recurrencia"], fz = cu.porFase || {}, sf = sa.porFase || {}, CVM = { "Fase 1": [1, "mes 3"], "Fase 2": [2, "mes 5"], "Fase 3": [3, "mes 8"], "Fase 4": [4, "mes 11"] };
@@ -232,10 +243,27 @@ function render(d) {
   tf += '</table></div>';
   h += '<h2>Por fase <span>cumplimiento y medidas de las activas · satisfacción del Client Vision de cada fase</span></h2>' + tf;
 
+  // 5b) Evolución del cumplimiento (un punto cada lunes desde el 02/12/2026)
+  const hs = (d.historico || []).filter(x => x.cumplimiento != null);
+  h += '<h2 id="evol">Evolución de tu cumplimiento <span>media de tus clientas activas · un punto cada lunes, cuando se actualiza TrainerStudio</span></h2>';
+  if (hs.length < 2) {
+    h += '<div class="box"><div class="empty">Se empezó a registrar el ' + (hs[0] ? fdate(hs[0].fecha) + ' (' + nf(hs[0].cumplimiento, 0) + '%)' : "02/12") + '. Cada lunes se añade un punto y aquí verás si sube, baja o se estanca. ' +
+      'El histórico de 2025 de TrainerStudio no se puede comparar (cuenta distinto los calentamientos sin marcar), así que la comparación empieza ahora.</div></div>';
+  } else {
+    const W = 1000, H = 170, L = 40, R = 14, Tt = 16, B = 22, lo = 40, hi = 100, n = hs.length, x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1)), y = v => Tt + (H - Tt - B) * (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo));
+    let sv = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolución del cumplimiento">';
+    [40, 60, 80, 100].forEach(v => sv += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="' + (L - 5) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '%</text>');
+    sv += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(O.cumplimiento) + '" y2="' + y(O.cumplimiento) + '" stroke="var(--gold)" stroke-dasharray="4 4" stroke-width="1.5"/>';
+    sv += '<polyline fill="none" stroke="var(--gold)" stroke-width="2.5" points="' + hs.map((p, i) => x(i) + "," + y(p.cumplimiento)).join(" ") + '"/>';
+    hs.forEach((p, i) => { sv += '<circle cx="' + x(i) + '" cy="' + y(p.cumplimiento) + '" r="4" fill="var(--gold)"><title>' + fdate(p.fecha) + ': ' + nf(p.cumplimiento, 0) + '%</title></circle>';
+      if (i === 0 || i === n - 1 || n <= 12) sv += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + fdate(p.fecha) + '</text>'; });
+    h += '<div class="box" style="padding:12px">' + sv + '</svg></div>';
+  }
+
   // 6) Renovaciones del año
   if (rn.meses && rn.meses.some(x => x.aRenovar)) h += '<h2>Tus renovaciones ' + (rn.anio ? rn.anio.y : "") + ' <span>% que renueva cada mes · cada clienta cuenta en el mes en que le tocaba renovar, aunque renueve antes · línea dorada = objetivo ' + O.renovacion + '%</span></h2><div class="box" style="padding:12px">' + bars(rn.meses, O.renovacion) + '</div>';
 
-  h += '<div class="note">Solo cuentan tus clientas. Notion (éxito, renovaciones, adherencia, abandono, fases) y Client Vision (satisfacción) se leen en directo, con un refresco cada 3 h; TrainerStudio (cumplimiento y medidas) se copia cada lunes. ' +
+  h += '<div class="note">Solo cuentan tus clientas. Notion (éxito, renovaciones, adherencia, abandono, fases) y Client Vision (satisfacción) se leen en directo, con un refresco cada 3 h; TrainerStudio (cumplimiento y medidas) se copia cada lunes. El foco usa el semáforo 🔴 de la última reunión de coaches en Notion. ' +
     'El % de éxito es SÍ ÷ (SÍ + NO) de las clientas ya revisadas. Adherencia = clientas que empezaron hace 6 meses o más y terminaron su programa inicial sin abandonar.</div>';
   if (d.avisos && d.avisos.length) h += '<div class="warn">' + esc(d.avisos.join(" · ")) + '</div>';
   document.getElementById("app").innerHTML = h;
