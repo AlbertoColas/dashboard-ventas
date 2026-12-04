@@ -191,16 +191,16 @@ function render(d) {
     h += '<h2>Objetivos del trimestre <span>' + esc(T.nombre) + ' · del ' + fdate(T.desde) + ' al ' + fdate(T.hasta) + '</span></h2><div class="goals">' + T.objetivos.map(g => goalHtml(g, d)).join("") + '</div>';
   }
 
-  // 2) Carga de trabajo (sobre 10)
-  const cr = d.cargaRef || { escala: 5, holgada: 6, sana: [6, 8], alta: 9 }, c10 = d.carga10 != null ? d.carga10 : (d.carga || 0) / (cr.escala || 5), pos = Math.min(100, c10 * 10);
-  const cc = c10 >= cr.alta ? "r" : c10 > cr.sana[1] ? "a" : c10 >= cr.sana[0] ? "g" : "";
-  const cTxt = c10 >= cr.alta ? "Crítica" : c10 > cr.sana[1] ? "Alta" : c10 >= cr.sana[0] ? "Sana" : "Holgada";
-  h += '<h2>Tu carga de trabajo <span>sobre 10 · según cuántas clientas tienes y en qué fase están</span></h2><div class="load"><div><div class="big ' + cc + '">' + nf(c10, 1) + '<small style="font-size:15px;color:var(--muted)"> / 10</small></div><div class="m" style="font-size:12px">' + cTxt + ' · ' + d.activas + ' clientas activas</div></div>' +
-    '<div><div class="scale" style="background:linear-gradient(90deg,var(--grey-soft) 0 ' + cr.sana[0] * 10 + '%,var(--green-soft) ' + cr.sana[0] * 10 + '% ' + cr.sana[1] * 10 + '%,var(--amber-soft) ' + cr.sana[1] * 10 + '% ' + cr.alta * 10 + '%,var(--red-soft) ' + cr.alta * 10 + '% 100%)"><b style="left:' + pos + '%"></b></div>' +
-    '<div class="scale-l"><span style="left:0;transform:none">0</span><span style="left:' + cr.sana[0] * 10 + '%">' + cr.sana[0] + '</span><span style="left:' + cr.sana[1] * 10 + '%">' + cr.sana[1] + '</span><span style="left:' + cr.alta * 10 + '%">' + cr.alta + '</span><span style="left:100%;transform:translateX(-100%)">10</span></div>' +
+  // 2) Carga de trabajo (puntos ponderados; zonas calibradas con lo que sienten los coaches)
+  const cr = d.cargaRef || { holgada: 30, sana: [30, 40], alta: 45, max: 55 }, cg = d.carga || 0, mx = cr.max || 55, P = v => Math.min(100, v / mx * 100), pos = P(cg);
+  const cc = cg >= cr.alta ? "r" : cg > cr.sana[1] ? "a" : cg >= cr.sana[0] ? "g" : "";
+  const cTxt = cg >= cr.alta ? "Crítica" : cg > cr.sana[1] ? "Alta" : cg >= cr.sana[0] ? "Sana" : "Holgada";
+  h += '<h2>Tu carga de trabajo <span>puntos según cuántas clientas tienes y en qué fase están</span></h2><div class="load"><div><div class="big ' + cc + '">' + nf(cg, 1) + '<small style="font-size:14px;color:var(--muted)"> puntos</small></div><div class="m" style="font-size:12px">' + cTxt + ' · ' + d.activas + ' clientas activas</div></div>' +
+    '<div><div class="scale" style="background:linear-gradient(90deg,var(--grey-soft) 0 ' + P(cr.sana[0]) + '%,var(--green-soft) ' + P(cr.sana[0]) + '% ' + P(cr.sana[1]) + '%,var(--amber-soft) ' + P(cr.sana[1]) + '% ' + P(cr.alta) + '%,var(--red-soft) ' + P(cr.alta) + '% 100%)"><b style="left:' + pos + '%"></b></div>' +
+    '<div class="scale-l"><span style="left:0;transform:none">0</span><span style="left:' + P(cr.sana[0]) + '%">' + cr.sana[0] + '</span><span style="left:' + P(cr.sana[1]) + '%">' + cr.sana[1] + '</span><span style="left:' + P(cr.alta) + '%">' + cr.alta + '</span><span style="left:100%;transform:translateX(-100%)">' + mx + '</span></div>' +
     '<div class="m" style="font-size:12px;margin-top:6px">Hasta ' + cr.sana[0] + ' holgada · ' + cr.sana[0] + '–' + cr.sana[1] + ' sana · ' + cr.sana[1] + '–' + cr.alta + ' alta · desde ' + cr.alta + ' crítica. ' +
     'Cada clienta suma según el trabajo que da su fase: Fase 1 = 1,3 · Fase 2 y Fase 3/4 Premium = 1 · Fase 3/4 Basic = 0,7 · Recurrencia Premium = 0,8 · Recurrencia = 0,5. ' +
-    'Tus ' + d.activas + ' clientas suman ' + nf(d.carga, 1) + ' puntos; cada ' + (cr.escala || 5) + ' puntos es 1 de carga (10/10 = ' + 10 * (cr.escala || 5) + ' puntos).</div></div></div>';
+    'Las zonas están ajustadas a lo que nos dijisteis en la reunión: con unos 36–40 puntos os sentís en un 7–8 sobre 10.</div></div></div>';
 
   // 3) Cómo va tu servicio
   const eP = pc(ex.si, (ex.si || 0) + (ex.no || 0)), aP = pc(ad.ok, ad.n), abA = pc(ab.anio && ab.anio.ab, ab.anio && ab.anio.n), raP = rn.anio ? pc(rn.anio.renovadas, rn.anio.aRenovar) : null;
@@ -230,6 +230,21 @@ function render(d) {
   h += '<h2>Dónde poner el foco</h2><div class="two">' +
     '<div><div class="m" style="font-size:12px;margin:0 0 6px"><span class="src">NOTION</span>🔴 En rojo en el semáforo de la reunión' + (sm ? ' del ' + fdate(sm.fecha) + (sm.url ? ' · <a href="' + esc(sm.url) + '" target="_blank" style="color:var(--gold)">abrir</a>' : "") : "") + ' (' + (sm ? sm.rojo.length : 0) + ')</div>' + semBox + '</div>' +
     '<div><div class="m" style="font-size:12px;margin:0 0 6px"><span class="src">TRAINERSTUDIO</span>Cumplimiento del ' + O.riesgo + '% o menos en 30 días (' + rg.length + ')</div>' + cumBox + '</div></div>';
+
+  // 4b) Client Vision (formularios de final de fase) del mes
+  const fo = d.formularios;
+  if (fo) {
+    const MESL = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"], mn = MESL[Number(fo.mes.slice(5, 7)) - 1];
+    const chip = (n, t, c) => '<span class="badge ' + c + '" style="font-size:12px;padding:4px 10px;margin-right:6px">' + n + ' ' + t + '</span>';
+    const est = x => x.estado === "hecho" ? '<span class="g">Rellenado</span> <span class="m">(' + fdate(x.respondido) + ')</span>' : x.estado === "falta" ? '<span class="r">Falta</span>' : '<span class="m">Le toca el ' + fdate(x.fecha) + '</span>';
+    h += '<h2>Client Vision de ' + mn + ' <span>formularios de final de fase · Notion (fecha que toca) + respuestas del formulario</span></h2>' +
+      '<div style="margin:0 0 8px">' + chip(fo.toca, "les toca", "neutral") + chip(fo.hechos, "rellenados", "green") + chip(fo.faltan, "faltan", fo.faltan ? "red" : "neutral") + chip(fo.proximos, "aún no les toca", "neutral") +
+      (fo.pendientesMesPasado ? chip(fo.pendientesMesPasado, "pendientes del mes pasado", "amber") : "") + '</div>' +
+      '<div class="box"><table><tr><th>Clienta</th><th>Formulario</th><th class="n">Fecha</th><th class="n">Estado</th></tr>' +
+      (fo.lista.length ? fo.lista.map(x => '<tr><td>' + esc(x.nombre) + (x.mesPasado ? ' <span class="pill">del mes pasado</span>' : '') + '</td><td>' + x.fase + 'ª fase</td><td class="n">' + fdate(x.fecha) + '</td><td class="n">' + est(x) + '</td></tr>').join("")
+        : '<tr><td colspan="4" class="empty">Este mes no le toca el Client Vision a ninguna de tus clientas.</td></tr>') + '</table>' +
+      '<div class="empty" style="font-size:12px">La fecha sale de Notion (semanas 10, 20, 32 y 43, ya con las pausas descontadas). Se da por rellenado si su nombre aparece en las respuestas de esa fase cerca de esa fecha. Si una que ya lo ha hecho sale como "Falta", seguramente escribió el nombre distinto: avisa a Alberto.</div></div>';
+  }
 
   // 5) Por fase
   const FAS = ["Fase 1", "Fase 2", "Fase 3", "Fase 4", "Recurrencia"], fz = cu.porFase || {}, sf = sa.porFase || {}, CVM = { "Fase 1": [1, "mes 3"], "Fase 2": [2, "mes 5"], "Fase 3": [3, "mes 8"], "Fase 4": [4, "mes 11"] };
