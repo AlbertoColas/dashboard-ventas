@@ -52,6 +52,12 @@
   .bar i { display: block; height: 100%; border-radius: 99px; background: var(--gold); }
   .goal.green .bar i { background: var(--green); } .goal.amber .bar i { background: var(--amber); } .goal.red .bar i { background: var(--red); }
   .goal .f { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .goal .obj { font-size: 12px; font-weight: 600; margin-top: 6px; }
+  .goal .rows { margin-top: 8px; }
+  .goal .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .goal .row:first-child { border-top: 0; }
+  .goal .row b { font-size: 16px; }
+  .src { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .03em; color: var(--muted); background: var(--grey-soft); border-radius: 4px; padding: 0 5px; margin-right: 4px; vertical-align: 1px; }
   /* Carga */
   .load { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; }
   .load .big { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -112,7 +118,7 @@ function card(t, s, v, unit, c, f) {
 
 function goalHtml(g, d) {
   const T = d.trimestre || {}, O = d.objetivos || {};
-  let now = null, unit = "", c = "neutral", fill = 0, foot = "", badge = "";
+  let now = null, unit = "", c = "neutral", fill = 0, foot = "", badge = "", objTxt = "", rows = "";
   if (g.tipo === "activas") {
     now = d.activas; c = now >= g.obj ? "green" : now >= g.obj - 4 ? "amber" : "red";
     fill = Math.min(100, now / (g.max || g.obj) * 100); unit = "/ " + g.obj + (g.max ? "–" + g.max : "");
@@ -131,12 +137,31 @@ function goalHtml(g, d) {
     foot = n ? (e.si || 0) + " SÍ de " + n + " bajas evaluadas" + (e.ab ? " · " + e.ab + " abandono" + (e.ab > 1 ? "s" : "") : "") : "Aún sin bajas evaluadas este trimestre";
   } else if (g.tipo === "renovacionTrimestre") {
     const r = T.renovacion || {}; const v = pc(r.renovadas || 0, r.aRenovar);
-    now = v === null ? null : nf(v, 0); unit = "%"; c = v === null ? "neutral" : sem(v, g.obj, 15); fill = v || 0;
-    foot = r.aRenovar ? r.renovadas + " de " + r.aRenovar + " renuevan" : "Aún no te ha tocado ninguna renovación";
+    now = v === null ? null : nf(v, 0); unit = "%"; c = v === null ? "neutral" : sem(v, g.verde || g.obj, 15); fill = v || 0;
+    objTxt = "Objetivo: en torno al " + g.obj + "%";
+    foot = r.aRenovar ? r.renovadas + " de " + r.aRenovar + " clientas que tocaba renovar este trimestre" : "Aún no te ha tocado ninguna renovación";
+  } else if (g.tipo === "satSubir") {
+    const A = T.anterior || {}, r = ((T.satisfaccion || {})[g.fase] || {}).resultados || {}, p = (((A.satisfaccion || {})[g.fase] || {}).resultados) || {};
+    const v = r.n ? r.media : null, ref = p.n ? p.media : null;
+    now = v === null ? null : nf(v, 2); unit = "/ 10"; fill = (v || 0) * 10;
+    c = v === null || ref === null ? "neutral" : v > ref ? "green" : v >= ref - 0.3 ? "amber" : "red";
+    objTxt = ref === null ? "Objetivo: subir respecto al " + esc(A.nombre || "trimestre anterior") + " (sin respuestas ese trimestre)" : "Objetivo: más de " + nf(ref, 2) + " (media del " + esc(A.nombre) + ")";
+    foot = v === null ? "Aún sin respuestas del Client Vision de " + g.fase + "ª fase este trimestre" : r.n + " respuesta" + (r.n > 1 ? "s" : "") + " este trimestre" + (ref !== null ? " · " + (v > ref ? "+" : "−") + nf(Math.abs(v - ref), 2) + " vs " + esc(A.nombre) : "");
+  } else if (g.tipo === "satMantener") {
+    const A = T.anterior || {}; let peor = "green", alguna = false;
+    rows = (g.fases || []).map(f => {
+      const r = ((T.satisfaccion || {})[f] || {}).resultados || {}, p = (((A.satisfaccion || {})[f] || {}).resultados) || {};
+      const v = r.n ? r.media : null, ref = p.n ? p.media : null;
+      let cc = "neutral"; if (v !== null && ref !== null) { alguna = true; cc = v >= ref ? "green" : v >= ref - 0.3 ? "amber" : "red"; if (cc === "red" || (cc === "amber" && peor === "green")) peor = cc; }
+      return '<div class="row"><span>' + f + 'ª fase <span class="pill">' + (r.n || 0) + ' resp.</span></span><span><b class="' + cls1(cc) + '">' + (v === null ? "—" : nf(v, 2)) + '</b> <span class="m">· objetivo ≥ ' + (ref === null ? "—" : nf(ref, 2)) + '</span></span></div>';
+    }).join("");
+    c = alguna ? peor : "neutral";
+    foot = "Objetivo de cada fase: igualar o superar su media del " + esc(A.nombre || "trimestre anterior") + " (Client Vision)";
   }
   badge = c === "green" ? "En objetivo" : c === "amber" ? "Cerca" : c === "red" ? "Por debajo" : "Sin datos";
-  return '<div class="goal ' + c + '"><div class="top"><div class="txt">' + esc(g.texto) + '</div><span class="badge ' + c + '">' + badge + '</span></div>' +
-    '<div class="now">' + (now === null ? "—" : now) + (now === null ? "" : "<small>" + unit + "</small>") + '</div><div class="bar"><i style="width:' + Math.max(0, Math.min(100, fill)) + '%"></i></div><div class="f">' + foot + '</div></div>';
+  const cuerpo = rows ? '<div class="rows">' + rows + '</div>'
+    : '<div class="now">' + (now === null ? "—" : now) + (now === null ? "" : "<small>" + unit + "</small>") + '</div><div class="bar"><i style="width:' + Math.max(0, Math.min(100, fill)) + '%"></i></div>' + (objTxt ? '<div class="obj">' + objTxt + '</div>' : "");
+  return '<div class="goal ' + c + '"><div class="top"><div class="txt">' + esc(g.texto) + '</div><span class="badge ' + c + '">' + badge + '</span></div>' + cuerpo + '<div class="f">' + foot + '</div></div>';
 }
 
 function bars(meses, obj) {
@@ -158,7 +183,7 @@ function render(d) {
   document.title = "Panel de " + k;
   document.getElementById("h").innerHTML = "Panel de " + esc(k) + "<small>Entrega del servicio · solo tus clientas</small>";
   const t = new Date(d.updatedAt);
-  document.getElementById("stamp").textContent = "Actualizado " + t.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }) + " · TrainerStudio del " + fdate(d.tsActualizado);
+  document.getElementById("stamp").textContent = "Actualizado " + t.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }) + " · Notion y Client Vision en directo · TrainerStudio del " + fdate(d.tsActualizado) + " (se actualiza los lunes)";
   let h = "";
 
   // 1) Objetivos del trimestre
@@ -177,14 +202,14 @@ function render(d) {
   const eP = pc(ex.si, (ex.si || 0) + (ex.no || 0)), aP = pc(ad.ok, ad.n), abA = pc(ab.anio && ab.anio.ab, ab.anio && ab.anio.n), raP = rn.anio ? pc(rn.anio.renovadas, rn.anio.aRenovar) : null;
   const S = o => o && o.n ? o.media : null;
   h += '<h2>Cómo va tu servicio <span>acumulado de todas tus clientas</span></h2><div class="grid">' +
-    card("% de éxito", "Clientas revisadas · objetivo " + O.exito + "%", nf(eP, 1), "%", sem(eP, O.exito, 8), (ex.si || 0) + " SÍ de " + ((ex.si || 0) + (ex.no || 0))) +
-    card("Renovación " + (rn.anio ? rn.anio.y : ""), "Acumulado del año · objetivo " + O.renovacion + "%", nf(raP, 0), "%", sem(raP, O.renovacion, 15), rn.anio ? rn.anio.renovadas + " de " + rn.anio.aRenovar + " renuevan" : "") +
-    card("Satisfacción con los resultados", "Client Vision · objetivo " + nf(O.satisfaccion, 1), nf(S(sa.resultados), 2), "", sem(S(sa.resultados), O.satisfaccion, 1), (sa.resultados ? sa.resultados.n : 0) + " respuestas") +
-    card("Satisfacción contigo", "Client Vision · objetivo " + nf(O.satisfaccion, 1), nf(S(sa.coach), 2), "", sem(S(sa.coach), O.satisfaccion, 1), (sa.coach ? sa.coach.n : 0) + " respuestas") +
-    card("Cumplimiento de entrenos", "TrainerStudio · últimos 30 días · objetivo " + O.cumplimiento + "%", nf(cu.cumplimiento, 0), "%", sem(cu.cumplimiento, O.cumplimiento, 10), "Media de " + (cu.n || 0) + " clientas activas") +
-    card("Adherencia", "Acaban su programa inicial · objetivo " + O.adherencia + "%", nf(aP, 0), "%", sem(aP, O.adherencia, 8), (ad.ok || 0) + " de " + (ad.n || 0) + " que empezaron hace 6 meses o más") +
-    card("Abandono " + (ab.anio && ab.anio.y || ""), "Clientas que empezaron este año · máx. " + O.abandono + "%", nf(abA, 1), "%", sem(abA, O.abandono, 4, true), ab.anio ? ab.anio.ab + " de " + ab.anio.n + " clientas" : "") +
-    card("Resultados de tus clientas", "Media de las activas desde su 1ª medición", cu.kg != null ? "−" + nf(cu.kg, 1) : null, " kg", "neutral", cu.cm != null ? "−" + nf(cu.cm, 1) + " cm de cintura" : "") +
+    card("% de éxito", '<span class="src">NOTION</span>Clientas revisadas · objetivo ' + O.exito + "%", nf(eP, 1), "%", sem(eP, O.exito, 8), (ex.si || 0) + " SÍ de " + ((ex.si || 0) + (ex.no || 0))) +
+    card("Renovación " + (rn.anio ? rn.anio.y : ""), '<span class="src">NOTION</span>Acumulado del año · objetivo ' + O.renovacion + "%", nf(raP, 0), "%", sem(raP, O.renovacion, 15), rn.anio ? rn.anio.renovadas + " de " + rn.anio.aRenovar + " renuevan" : "") +
+    card("Satisfacción con los resultados", '<span class="src">CLIENT VISION</span>Objetivo ' + nf(O.satisfaccion, 1), nf(S(sa.resultados), 2), "", sem(S(sa.resultados), O.satisfaccion, 1), (sa.resultados ? sa.resultados.n : 0) + " respuestas") +
+    card("Satisfacción contigo", '<span class="src">CLIENT VISION</span>Objetivo ' + nf(O.satisfaccion, 1), nf(S(sa.coach), 2), "", sem(S(sa.coach), O.satisfaccion, 1), (sa.coach ? sa.coach.n : 0) + " respuestas") +
+    card("Cumplimiento de entrenos", '<span class="src">TRAINERSTUDIO</span>Últimos 30 días · objetivo ' + O.cumplimiento + "%", nf(cu.cumplimiento, 0), "%", sem(cu.cumplimiento, O.cumplimiento, 10), "Media de " + (cu.n || 0) + " clientas activas") +
+    card("Adherencia", '<span class="src">NOTION</span>Acaban su programa inicial · objetivo ' + O.adherencia + "%", nf(aP, 0), "%", sem(aP, O.adherencia, 8), (ad.ok || 0) + " de " + (ad.n || 0) + " que empezaron hace 6 meses o más") +
+    card("Abandono " + (ab.anio && ab.anio.y || ""), '<span class="src">NOTION</span>Clientas que empezaron este año · máx. ' + O.abandono + "%", nf(abA, 1), "%", sem(abA, O.abandono, 4, true), ab.anio ? ab.anio.ab + " de " + ab.anio.n + " clientas" : "") +
+    card("Resultados de tus clientas", '<span class="src">TRAINERSTUDIO</span>Media de las activas desde su 1ª medición', cu.kg != null ? "−" + nf(cu.kg, 1) : null, " kg", "neutral", cu.cm != null ? "−" + nf(cu.cm, 1) + " cm de cintura" : "") +
     '</div>';
 
   // 4) Dónde poner el foco
@@ -193,11 +218,7 @@ function render(d) {
     (rg.length ? rg.map(r => '<tr><td>' + esc(r.nombre) + '</td><td>' + esc(r.fase) + '</td><td class="n"><span class="' + (r.c30 < 30 ? "r" : "a") + '">' + nf(r.c30) + '%</span></td><td class="n">' + (r.c7 == null ? "—" : nf(r.c7) + "%") + '</td></tr>').join("")
       : '<tr><td colspan="4" class="empty">Ninguna clienta por debajo del ' + O.riesgo + '% de cumplimiento 🎉</td></tr>') + '</table>' +
     (dz.length ? '<div class="empty"><span class="r">Desaparecidas</span> (abandono, aún en ALTA): ' + dz.map(z => esc(z.nombre) + ' <span class="pill">' + esc(z.fase) + '</span>').join(" ") + '</div>' : "") + '</div>';
-  let renov = '<div class="box"><table><tr><th>Clienta</th><th class="n">Renovación</th><th class="n">Estado</th></tr>' +
-    (rm && rm.lista && rm.lista.length ? rm.lista.map(r => '<tr><td>' + esc(r.nombre) + '</td><td class="n">' + r.n + 'ª</td><td class="n">' + (r.renueva ? '<span class="g">Renovada</span>' : '<span class="a">Pendiente</span>') + '</td></tr>').join("")
-      : '<tr><td colspan="3" class="empty">Este mes no te toca ninguna renovación.</td></tr>') + '</table></div>';
-  h += '<div class="two"><div><h2>Dónde poner el foco <span>cumplimiento &lt; ' + O.riesgo + '% en 30 días (' + rg.length + ')</span></h2>' + foco + '</div>' +
-    '<div><h2>Renovaciones de ' + esc(rm ? rm.nombre.toLowerCase() : "este mes") + ' <span>' + (rm ? rm.renovadas + " de " + rm.aRenovar + " renovadas" : "") + '</span></h2>' + renov + '</div></div>';
+  h += '<h2>Dónde poner el foco <span>cumplimiento &lt; ' + O.riesgo + '% en 30 días (' + rg.length + ')</span></h2>' + foco;
 
   // 5) Por fase
   const FAS = ["Fase 1", "Fase 2", "Fase 3", "Fase 4", "Recurrencia"], fz = cu.porFase || {}, sf = sa.porFase || {}, CVM = { "Fase 1": [1, "mes 3"], "Fase 2": [2, "mes 5"], "Fase 3": [3, "mes 8"], "Fase 4": [4, "mes 11"] };
@@ -212,10 +233,10 @@ function render(d) {
   h += '<h2>Por fase <span>cumplimiento y medidas de las activas · satisfacción del Client Vision de cada fase</span></h2>' + tf;
 
   // 6) Renovaciones del año
-  if (rn.meses && rn.meses.some(x => x.aRenovar)) h += '<h2>Tus renovaciones ' + (rn.anio ? rn.anio.y : "") + ' <span>% que renueva cada mes · línea dorada = objetivo ' + O.renovacion + '%</span></h2><div class="box" style="padding:12px">' + bars(rn.meses, O.renovacion) + '</div>';
+  if (rn.meses && rn.meses.some(x => x.aRenovar)) h += '<h2>Tus renovaciones ' + (rn.anio ? rn.anio.y : "") + ' <span>% que renueva cada mes · cada clienta cuenta en el mes en que le tocaba renovar, aunque renueve antes · línea dorada = objetivo ' + O.renovacion + '%</span></h2><div class="box" style="padding:12px">' + bars(rn.meses, O.renovacion) + '</div>';
 
-  h += '<div class="note">Solo cuentan tus clientas. Notion y Client Vision se leen en directo (se refresca cada 3 h); TrainerStudio se copia cada mañana. ' +
-    'El % de éxito es SÍ ÷ (SÍ + NO) de las clientas ya revisadas; el del trimestre, solo las bajas del trimestre. Adherencia = clientas que empezaron hace 6 meses o más y terminaron su programa inicial sin abandonar.</div>';
+  h += '<div class="note">Solo cuentan tus clientas. Notion (éxito, renovaciones, adherencia, abandono, fases) y Client Vision (satisfacción) se leen en directo, con un refresco cada 3 h; TrainerStudio (cumplimiento y medidas) se copia cada lunes. ' +
+    'El % de éxito es SÍ ÷ (SÍ + NO) de las clientas ya revisadas. Adherencia = clientas que empezaron hace 6 meses o más y terminaron su programa inicial sin abandonar.</div>';
   if (d.avisos && d.avisos.length) h += '<div class="warn">' + esc(d.avisos.join(" · ")) + '</div>';
   document.getElementById("app").innerHTML = h;
 }
