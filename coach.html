@@ -153,7 +153,7 @@ function goalHtml(g, d) {
       const r = ((T.satisfaccion || {})[f] || {}).resultados || {}, p = (((A.satisfaccion || {})[f] || {}).resultados) || {};
       const v = r.n ? r.media : null, ref = p.n ? p.media : null;
       let cc = "neutral"; if (v !== null && ref !== null) { alguna = true; cc = v >= ref ? "green" : v >= ref - 0.3 ? "amber" : "red"; if (cc === "red" || (cc === "amber" && peor === "green")) peor = cc; }
-      return '<div class="row"><span>' + f + 'ª fase <span class="pill">' + (r.n || 0) + ' resp.</span></span><span><b class="' + cls1(cc) + '">' + (v === null ? "—" : nf(v, 2)) + '</b> <span class="m">· objetivo ≥ ' + (ref === null ? "—" : nf(ref, 2)) + '</span></span></div>';
+      return '<div class="row"><span>' + f + 'ª fase <span class="pill">' + (r.n || 0) + ' resp.</span></span><span><b class="' + cls1(cc) + '">' + (v === null ? "—" : nf(v, 2)) + '</b> <span class="m">· ' + (ref === null ? "sin dato del " + esc(A.nombre || "trimestre anterior") : "objetivo ≥ " + nf(ref, 2)) + '</span></span></div>';
     }).join("");
     c = alguna ? peor : "neutral";
     foot = "Objetivo de cada fase: igualar o superar su media del " + esc(A.nombre || "trimestre anterior") + " (Client Vision)";
