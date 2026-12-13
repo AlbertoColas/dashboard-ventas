@@ -236,31 +236,80 @@ function render(data) {
   document.getElementById("closers").style.display = esSetter ? "none" : "";
   const rango = w ? fmtRange(w.desde, w.hasta) : "Esta semana";
   const fmt = n => (n === null || n === undefined) ? "—" : n;
+  const SP = data.setterPlus || null;
+  const nfmt = v => String(Math.round(v * 10) / 10).replace(".", ",");
   document.getElementById("setters").innerHTML = !esSetter ? "" : (data.setters || []).map(function (s) {
-    const fila = (titulo, per, sub, semanal) => '<div class="top"><span class="section">' + titulo + '</span></div><div class="grid">' +
-      numCard("Propuestas de llamada", sub, fmt(per.propuestas), "Según tabla CRM Mensual") +
-      numCard("Llamadas agendadas", sub, per.agendadas, "Con " + s.nombre + " como setter") +
-      numCard("Cierres setteados", sub, per.cierres, "Ventas con " + s.nombre + " como setter") +
-      pctCard("Respuesta a bienvenida", sub, per.respuestas, per.bienvenidas, per.bienvenidas ? miles(per.respuestas) + " respuestas de " + miles(per.bienvenidas) + " bienvenidas" : "Falta rellenar la tabla CRM Mensual", null, { verde: 20, ambar: 10 }) +
-      pctCard("Show up", sub, per.showup ? per.showup.realizadas : 0, per.showup ? per.showup.total : 0, per.showup && per.showup.total ? per.showup.realizadas + " de " + per.showup.total + " llamadas setteadas se presentaron" : "Aún sin llamadas con resultado", (data.objetivo || {}).showup) +
-      '</div>';
-    return fila("Métricas de " + esc(s.nombre) + " · esta semana", s.semana, rango, true) +
-           fila("Métricas de " + esc(s.nombre) + " · " + mName, s.mes, "Acumulado de " + mName, false);
+    const fila = (titulo, per, sub, sp) => {
+      const bv = sp && sp.bienvenidas;
+      return '<div class="top"><span class="section">' + titulo + '</span></div><div class="grid">' +
+        (sp && sp.propuestas !== null && sp.propuestas !== undefined
+          ? numCard("Propuestas de llamada", sub, sp.propuestas, sp.propuestasSkalex + " en Skalex (HOT LEAD) + " + sp.propuestasWhatsApp + " por WhatsApp")
+          : numCard("Propuestas de llamada", sub, "—", SP && SP.skalexError ? "Skalex no disponible" : "Cargando…")) +
+        numCard("Llamadas agendadas", sub, per.agendadas, "Con " + s.nombre + " como setter") +
+        numCard("Cierres setteados", sub, per.cierres, "Ventas con " + s.nombre + " como setter") +
+        (bv ? pctCard("Respuesta · Bienvenida 1", sub, bv.r1, bv.b1, miles(bv.r1) + " respuestas de " + miles(bv.b1) + " (Skalex)", null, { verde: 20, ambar: 10 }) +
+              pctCard("Respuesta · Bienvenida 2", sub, bv.r2, bv.b2, miles(bv.r2) + " respuestas de " + miles(bv.b2) + " (Skalex)", null, { verde: 20, ambar: 10 })
+            : pctCard("Respuesta a bienvenida", sub, per.respuestas, per.bienvenidas, "Skalex no disponible", null, { verde: 20, ambar: 10 })) +
+        pctCard("Show up", sub, per.showup ? per.showup.realizadas : 0, per.showup ? per.showup.total : 0, per.showup && per.showup.total ? per.showup.realizadas + " de " + per.showup.total + " llamadas setteadas se presentaron" : "Aún sin llamadas con resultado", (data.objetivo || {}).showup) +
+        '</div>';
+    };
+    return fila("Métricas de " + esc(s.nombre) + " · esta semana", s.semana, rango, SP && SP.semana) +
+           fila("Métricas de " + esc(s.nombre) + " · " + mName, s.mes, "Acumulado de " + mName, SP && SP.mes);
   }).join("");
-  // Embudo de llamada (Skalex): HOT LEAD → LAURA → LLAMADA AGENDADA
   if (esSetter) {
-    const embudo = (titulo, e, sub) => '<div class="top"><span class="section">' + titulo + '</span></div><div class="grid">' +
-      pctCard("Propuesta → Acepta llamada", sub, e.aceptan, e.propuestas, e.propuestas ? e.aceptan + " de " + e.propuestas + " propuestas aceptan (pasan a Laura)" : "Aún sin propuestas", null, { verde: 45, ambar: 30 }) +
-      pctCard("Acepta → Agenda llamada", sub, e.aceptanAgendan, e.aceptan, e.aceptan ? e.aceptanAgendan + " de " + e.aceptan + " que aceptaron agendan" : "Aún nadie ha aceptado", null, { verde: 80, ambar: 60 }) +
-      pctCard("Propuesta → Agenda llamada", sub, e.agendan, e.propuestas, e.propuestas ? e.agendan + " de " + e.propuestas + " propuestas acaban agendando" : "Aún sin propuestas", null, { verde: 35, ambar: 15 }) +
-      '</div>';
-    document.getElementById("setters").innerHTML += data.skalex
-      ? embudo("Embudo de llamada · esta semana (Skalex)", data.skalex.semana, rango) + embudo("Embudo de llamada · " + mName + " (Skalex)", data.skalex.mes, "Acumulado de " + mName)
-      : '<div class="top"><span class="section">Embudo de llamada (Skalex)</span></div><div class="foot" style="margin:0 2px 18px">' + esc(data.skalexError || "Skalex no disponible") + '</div>';
+    let h = "";
+    // Embudos por canal
+    const pc = (a, b, verde, ambar) => { if (!b) return '<td class="n">—</td>'; const v = a / b * 100; return '<td class="n"><b class="' + (v >= verde ? "green" : v >= ambar ? "amber" : "red") + '">' + nfmt(v) + '%</b></td>'; };
+    const tablaCanales = (titulo, per) => {
+      if (!per || !per.canales) return "";
+      const C = per.canales, nom = { IG: "Instagram", FB: "Facebook", WH: "WhatsApp" };
+      const fila = (n, c, esWh) => {
+        const ag = esWh ? c.agendadas : c.agendanSk;
+        return '<tr><td>' + n + '</td><td class="n">' + c.propuestas + '</td><td class="n">' + (esWh ? "—" : c.aceptan) + '</td><td class="n">' + ag + '</td><td class="n">' + c.realizadas + '</td><td class="n">' + c.cierres + '</td>' +
+          (esWh ? '<td class="n">—</td><td class="n">—</td>' : pc(c.aceptan, c.propuestas, 45, 30) + pc(ag, c.aceptan, 80, 60)) +
+          pc(ag, c.propuestas, 35, 15) + pc(c.cierres, c.propuestas, 10, 5) + '</tr>';
+      };
+      const T = ["IG", "FB", "WH"].reduce((t, k) => { const c = C[k], w = k === "WH"; t.propuestas += c.propuestas; t.ag += w ? c.agendadas : c.agendanSk; t.realizadas += c.realizadas; t.cierres += c.cierres; if (!w) { t.propSk += c.propuestas; t.aceptan += c.aceptan; t.agSk += c.agendanSk; } return t; }, { propuestas: 0, ag: 0, realizadas: 0, cierres: 0, propSk: 0, aceptan: 0, agSk: 0 });
+      return sec(titulo) + '<div class="box"><table class="tbl"><tr><th>Canal</th><th class="n">Propuestas</th><th class="n">Aceptan</th><th class="n">Agendan</th><th class="n">Realizadas</th><th class="n">Cierres</th><th class="n">Propuesta → Acepta</th><th class="n">Acepta → Agenda</th><th class="n">Propuesta → Agenda</th><th class="n">Embudo total</th></tr>' +
+        fila(nom.IG, C.IG) + fila(nom.FB, C.FB) + fila(nom.WH, C.WH, true) +
+        '<tr><td><b>Total</b></td><td class="n"><b>' + T.propuestas + '</b></td><td class="n"><b>' + T.aceptan + '</b></td><td class="n"><b>' + T.ag + '</b></td><td class="n"><b>' + T.realizadas + '</b></td><td class="n"><b>' + T.cierres + '</b></td>' +
+        pc(T.aceptan, T.propSk, 45, 30) + pc(T.agSk, T.aceptan, 80, 60) + pc(T.ag, T.propuestas, 35, 15) + pc(T.cierres, T.propuestas, 10, 5) + '</tr></table></div>';
+    };
+    if (SP) {
+      h += tablaCanales("Embudo por canal · esta semana", SP.semana) + tablaCanales("Embudo por canal · " + mName, SP.mes);
+      h += '<div class="note">Instagram y Facebook: propuestas, aceptan y agendan salen de Skalex (HOT LEAD → LAURA → LLAMADA AGENDADA). WhatsApp: propuestas del informe diario y agendadas del CRM. Realizadas y cierres, del CRM según la vía (los formularios de ADS cuentan en WhatsApp). Embudo total = cierres / propuestas.</div>';
+      // Acumulado del año
+      const A = SP.anio && SP.anio.laura, E = SP.anio && SP.anio.equipo, ano = data.today.slice(0, 4);
+      if (A) h += sec("Acumulado " + ano) + '<div class="grid">' +
+        numCard("Llamadas agendadas", "Con " + esc((data.setters[0] || {}).nombre || "") + " como setter", miles(A.agendadas), "Equipo: " + miles(E.agendadas)) +
+        numCard("Llamadas realizadas", "En " + ano, miles(A.realizadas), "Equipo: " + miles(E.realizadas)) +
+        numCard("Cierres setteados", "En " + ano, miles(A.cierres), "Equipo: " + miles(E.cierres)) +
+        pctCard("Show up", "En " + ano, A.realizadas, A.conResultado, A.realizadas + " de " + A.conResultado + " llamadas con resultado", (data.objetivo || {}).showup) +
+        pctCard("Cierre", "En " + ano, A.cierres, A.realizadas, A.cierres + " ventas de " + A.realizadas + " llamadas", (data.objetivo || {}).cierrePctMin) +
+        '</div>';
+      // Hall of fame
+      if (SP.hall && SP.hall.length) {
+        const MESL = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+        h += sec("🏆 Hall of fame " + ano) + '<div class="grid">' + SP.hall.map(r => {
+          const cuando = r.semana ? "Semana del " + ddmm(r.semana) : MESL[Number(r.mes.slice(5, 7)) - 1];
+          const val = r.tipo === "pct" ? nfmt(r.valor) + "<small>%</small>" : r.valor;
+          const foot = r.esEsteMes ? "🔥 ¡Récord en curso! Sigue así" : "¿Qué hiciste " + (r.semana ? "esa semana" : "en " + cuando) + "? ¿Lo puedes repetir?";
+          return stateCard("🏆 " + r.metrica, cuando.charAt(0).toUpperCase() + cuando.slice(1), val, foot, r.esEsteMes ? "green" : "neutral");
+        }).join("") + '</div>';
+      }
+      // Toques
+      const tq = SP.toques ? SP.toques.mes : 0;
+      document.getElementById("gridMonth").innerHTML += stateCard("Toques del mes", "Informe diario sin rellenar · 3 = falta grave", tq + "<small>/3</small>", tq >= 3 ? "Falta grave este mes" : tq ? (3 - tq) + " más y es falta grave" : "Sin toques este mes", tq >= 3 ? "red" : tq ? "amber" : "green");
+      const errs = [SP.skalexError, SP.bienvenidasError, SP.informeError, SP.crmError].filter(Boolean);
+      if (errs.length) h += '<div class="note">' + esc(errs.join(" · ")) + '</div>';
+    } else {
+      h += '<div class="note">' + esc(data.setterPlusError || "Métricas de Skalex no disponibles") + '</div>';
+    }
+    document.getElementById("setters").innerHTML += h;
   }
   if (esSetter && data.setters && data.setters[0]) {
-    const s0 = data.setters[0], bso = data.bienvenidasSemanaObjetivo;
-    document.getElementById("gridMonth").innerHTML += goalCard("Bienvenidas", s0.mes.bienvenidas || 0, obj.bienvenidas, data.ritmo);
+    const s0 = data.setters[0], bm = SP && SP.mes && SP.mes.bienvenidas;
+    document.getElementById("gridMonth").innerHTML += goalCard("Bienvenidas", bm ? bm.b1 + bm.b2 : (s0.mes.bienvenidas || 0), obj.bienvenidas, data.ritmo);
   }
 }
 
@@ -558,7 +607,7 @@ let VISTA = new URLSearchParams(location.search).get("vista") || "";
 function onData(data) { const err = document.getElementById("err"); err.hidden = true; if (VISTA === "servicio") { renderServicio(data); return; } render(data); const avisos = []; if (data.pagosError) avisos.push("Pago único no disponible (" + data.pagosError + ")"); if (data.setterError && VISTA === "setter") avisos.push("Métricas de setter no disponibles (" + data.setterError + ")"); if (data.objetivoSemanaError) avisos.push("Objetivo semanal no disponible (" + data.objetivoSemanaError + ")"); if (data.objetivoError) avisos.push("Objetivos no disponibles (" + data.objetivoError + ")"); if (avisos.length) { err.textContent = avisos.join(" · "); err.hidden = false; } }
 function load() {
   const err = document.getElementById("err");
-  fetch(API + (VISTA === "ceo" ? "&vista=ceo" + (new URLSearchParams(location.search).get("k") ? "&k=" + encodeURIComponent(new URLSearchParams(location.search).get("k")) : "") : VISTA === "servicio" ? "&vista=servicio&k=" + encodeURIComponent(new URLSearchParams(location.search).get("k") || "") : "") + "&t=" + Date.now(), { credentials: "omit", cache: "no-store" })
+  fetch(API + (VISTA === "ceo" ? "&vista=ceo" + (new URLSearchParams(location.search).get("k") ? "&k=" + encodeURIComponent(new URLSearchParams(location.search).get("k")) : "") : VISTA === "servicio" ? "&vista=servicio&k=" + encodeURIComponent(new URLSearchParams(location.search).get("k") || "") : VISTA === "setter" ? "&vista=setter" : "") + "&t=" + Date.now(), { credentials: "omit", cache: "no-store" })
     .then(r => r.json())
     .then(data => { if (data.error) throw new Error(data.error); onData(data); })
     .catch(e => { err.textContent = "No se pudieron cargar las métricas (" + (e && e.message || e) + "). Reintentando…"; err.hidden = false; });
