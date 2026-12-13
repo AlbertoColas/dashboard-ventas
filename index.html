@@ -365,7 +365,6 @@ function renderCEO(data, mName) {
     (st0 ? goalCard("Llamadas agendadas", st0.mes.agendadas, obj.agendadas, data.ritmo) : "") +
     pctCard("Respuesta a bienvenida", "Skalex · " + mName, em.respuestas, em.bienvenidas, (em.respuestas || 0).toLocaleString("de-DE") + " de " + (em.bienvenidas || 0).toLocaleString("de-DE"), null, { verde: 20, ambar: 10 }) +
     (la ? pctCard("Propuesta → Agenda", "Skalex · " + mName, la.agendan, la.propuestas, la.agendan + " de " + la.propuestas + " propuestas", null, { verde: 35, ambar: 15 }) : "") +
-    (L.lista ? stateCard("Lista de espera", L.lista.nombre.toLowerCase(), L.lista.total, "+" + L.lista.ultimos7 + " en los últimos 7 días · " + L.lista.agendadas + " con llamada", L.lista.ultimos7 > 0 ? "green" : "amber") : "") +
     '</div>';
   if (eq) {
     const inf = L.informes, ck = L.clockify, cv = L.conversaciones;
@@ -392,7 +391,7 @@ function renderCEO(data, mName) {
     (P.correcciones ? pctCard("Correcciones aplicadas", "Revisadas en las últimas 4 semanas", P.correcciones.puntos, P.correcciones.revisadas, P.correcciones.aplicadas + " ✅ · " + P.correcciones.parciales + " 🟡 · " + P.correcciones.noAplicadas + " ❌ · " + P.correcciones.pendientes + " pendientes de revisar", null, { verde: 70, ambar: 50 }) : "") +
     '</div>';
   if (P.correcciones && P.correcciones.ultimas.length) h += '<div class="note" style="margin-top:-8px">Últimas revisadas: ' + P.correcciones.ultimas.map(u => (u.estado.split(" ")[0]) + " " + esc(u.titulo)).join(" · ") + '</div>';
-  const eqErrs = eq ? [L.informesError, L.listaError, L.conversacionesError, L.clockifyError, P.correccionesError].filter(Boolean) : [];
+  const eqErrs = eq ? [L.informesError, L.conversacionesError, L.clockifyError, P.correccionesError].filter(Boolean) : [];
   if (data.equipoError) eqErrs.push(data.equipoError);
   if (eqErrs.length) h += '<div class="note">' + esc(eqErrs.join(" · ")) + '</div>';
   const errs = [c.clientasError, c.embudoError, c.embudo && c.embudo.skalexError].filter(Boolean);
