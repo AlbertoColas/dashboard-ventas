@@ -90,6 +90,17 @@
   .pill { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
   .two > div { min-width: 0; }
+  /* ---- Hall of fame (panel setter) ---- */
+  .fame { background: linear-gradient(140deg, rgba(198,160,75,.16), rgba(198,160,75,.04) 60%, var(--card)); border: 1px solid rgba(198,160,75,.45); border-radius: 14px; padding: 14px 16px; position: relative; }
+  .fame .title { color: #a8842f; font-weight: 600; font-size: 13.5px; margin: 0; }
+  .fame .when { display: inline-block; margin-top: 6px; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: #a8842f; border: 1px solid rgba(198,160,75,.5); border-radius: 99px; padding: 1px 8px; }
+  .fame .num { color: #b8913a; font-size: 34px; font-weight: 700; margin-top: 6px; }
+  .fame .foot { color: var(--muted); }
+  .fame .medal { position: absolute; top: 10px; right: 12px; font-size: 22px; opacity: .9; }
+  .fame.now { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
+  .fame.now .live { display: inline-block; margin-left: 6px; font-size: 11.5px; color: var(--green); font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fame .title, :root:not([data-theme="light"]) .fame .when { color: #d6b25e; } :root:not([data-theme="light"]) .fame .num { color: #e0bd6a; } }
+  :root[data-theme="dark"] .fame .title, :root[data-theme="dark"] .fame .when { color: #d6b25e; } :root[data-theme="dark"] .fame .num { color: #e0bd6a; }
 </style>
 </head>
 <body>
@@ -290,11 +301,13 @@ function render(data) {
       // Hall of fame
       if (SP.hall && SP.hall.length) {
         const MESL = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+        const det = r => { const d = r.detalle; if (!d) return ""; const x = []; if (d.agendadas) x.push(d.agendadas + " agendadas"); if (d.realizadas) x.push(d.realizadas + " realizadas"); if (d.cierres) x.push(d.cierres + " cierres"); if (r.metrica.indexOf("Propuesta") === 0 && d.propuestas) x.splice(0, x.length, d.propuestas + " propuestas", (d.propAgenda || 0) + " agendan"); if (r.metrica === "Respuesta a bienvenida" && d.bienv) x.splice(0, x.length, miles(d.bienv.r1 + d.bienv.r2) + " respuestas de " + miles(d.bienv.b1 + d.bienv.b2)); return x.join(" · "); };
         h += sec("🏆 Hall of fame " + ano) + '<div class="grid">' + SP.hall.map(r => {
           const cuando = r.semana ? "Semana del " + ddmm(r.semana) : MESL[Number(r.mes.slice(5, 7)) - 1];
           const val = r.tipo === "pct" ? nfmt(r.valor) + "<small>%</small>" : r.valor;
-          const foot = r.esEsteMes ? "🔥 ¡Récord en curso! Sigue así" : "¿Qué hiciste " + (r.semana ? "esa semana" : "en " + cuando) + "? ¿Lo puedes repetir?";
-          return stateCard("🏆 " + r.metrica, cuando.charAt(0).toUpperCase() + cuando.slice(1), val, foot, r.esEsteMes ? "green" : "neutral");
+          return '<div class="fame' + (r.esEsteMes ? ' now' : '') + '"><span class="medal">🏆</span><p class="title">' + esc(r.metrica) + '</p>' +
+            '<span class="when">' + esc(cuando) + '</span>' + (r.esEsteMes ? '<span class="live">● récord en curso</span>' : '') +
+            '<div class="num">' + val + '</div><div class="foot">' + esc(det(r)) + '</div></div>';
         }).join("") + '</div>';
       }
       // Toques
