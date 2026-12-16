@@ -259,7 +259,8 @@ function render(data) {
         numCard("Llamadas agendadas", sub, per.agendadas, "Con " + s.nombre + " como setter") +
         numCard("Cierres setteados", sub, per.cierres, "Ventas con " + s.nombre + " como setter") +
         (bv ? pctCard("Respuesta · Bienvenida 1", sub, bv.r1, bv.b1, miles(bv.r1) + " respuestas de " + miles(bv.b1) + " (Skalex)", null, { verde: 20, ambar: 10 }) +
-              pctCard("Respuesta · Bienvenida 2", sub, bv.r2, bv.b2, miles(bv.r2) + " respuestas de " + miles(bv.b2) + " (Skalex)", null, { verde: 20, ambar: 10 })
+              pctCard("Respuesta · Bienvenida 2", sub, bv.r2, bv.b2, miles(bv.r2) + " respuestas de " + miles(bv.b2) + " (Skalex)", null, { verde: 20, ambar: 10 }) +
+              (bv.b3 ? pctCard("Respuesta · Bienvenida 3 (audio)", sub, bv.r3 || 0, bv.b3, miles(bv.r3 || 0) + " respuestas de " + miles(bv.b3) + " (Skalex)", null, { verde: 20, ambar: 10 }) : "")
             : pctCard("Respuesta a bienvenida", sub, per.respuestas, per.bienvenidas, "Skalex no disponible", null, { verde: 20, ambar: 10 })) +
         pctCard("Show up", sub, per.showup ? per.showup.realizadas : 0, per.showup ? per.showup.total : 0, per.showup && per.showup.total ? per.showup.realizadas + " de " + per.showup.total + " llamadas setteadas se presentaron" : "Aún sin llamadas con resultado", (data.objetivo || {}).showup) +
         '</div>';
@@ -301,7 +302,7 @@ function render(data) {
       // Hall of fame
       if (SP.hall && SP.hall.length) {
         const MESL = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-        const det = r => { const d = r.detalle; if (!d) return ""; const x = []; if (d.agendadas) x.push(d.agendadas + " agendadas"); if (d.realizadas) x.push(d.realizadas + " realizadas"); if (d.cierres) x.push(d.cierres + " cierres"); if (r.metrica.indexOf("Propuesta") === 0 && d.propuestas) x.splice(0, x.length, d.propuestas + " propuestas", (d.propAgenda || 0) + " agendan"); if (r.metrica === "Respuesta a bienvenida" && d.bienv) x.splice(0, x.length, miles(d.bienv.r1 + d.bienv.r2) + " respuestas de " + miles(d.bienv.b1 + d.bienv.b2)); return x.join(" · "); };
+        const det = r => { const d = r.detalle; if (!d) return ""; const x = []; if (d.agendadas) x.push(d.agendadas + " agendadas"); if (d.realizadas) x.push(d.realizadas + " realizadas"); if (d.cierres) x.push(d.cierres + " cierres"); if (r.metrica.indexOf("Propuesta") === 0 && d.propuestas) x.splice(0, x.length, d.propuestas + " propuestas", (d.propAgenda || 0) + " agendan"); if (r.metrica === "Respuesta a bienvenida" && d.bienv) x.splice(0, x.length, miles(d.bienv.r1 + d.bienv.r2 + (d.bienv.r3 || 0)) + " respuestas de " + miles(d.bienv.b1 + d.bienv.b2 + (d.bienv.b3 || 0))); return x.join(" · "); };
         h += sec("🏆 Hall of fame " + ano) + '<div class="grid">' + SP.hall.map(r => {
           const cuando = r.semana ? "Semana del " + ddmm(r.semana) : MESL[Number(r.mes.slice(5, 7)) - 1];
           const val = r.tipo === "pct" ? nfmt(r.valor) + "<small>%</small>" : r.valor;
@@ -322,7 +323,7 @@ function render(data) {
   }
   if (esSetter && data.setters && data.setters[0]) {
     const s0 = data.setters[0], bm = SP && SP.mes && SP.mes.bienvenidas;
-    document.getElementById("gridMonth").innerHTML += goalCard("Bienvenidas", bm ? bm.b1 + bm.b2 : (s0.mes.bienvenidas || 0), obj.bienvenidas, data.ritmo);
+    document.getElementById("gridMonth").innerHTML += goalCard("Bienvenidas", bm ? bm.b1 + bm.b2 + (bm.b3 || 0) : (s0.mes.bienvenidas || 0), obj.bienvenidas, data.ritmo);
   }
 }
 
