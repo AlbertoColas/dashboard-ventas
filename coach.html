@@ -244,9 +244,9 @@ function render(d) {
         '<td class="n"><span class="' + (c.nota < 15 ? "r" : "a") + '">' + c.nota + '</span><span class="m">/100</span></td>' +
         cel(c, "c30", nf(c.c30) + "%") +
         '<td class="n"' + (c.peor === "kg6" || c.peor === "cm6" ? ' style="background:var(--red-soft)"' : '') + '>' + (c.kg6 == null && c.cm6 == null ? '<span class="m">desde el lunes</span>' : sg(c.kg6, "kg") + ' · ' + sg(c.cm6, "cm")) + '</td>' +
-        '<td class="n"' + (c.peor === "kgMes" || c.peor === "cmMes" ? ' style="background:var(--red-soft)"' : '') + '>' + (c.kgMes == null && c.cmMes == null ? '<span class="m">no cuenta en Recurrencia</span>' : sg(c.kgMes, "kg") + ' · ' + sg(c.cmMes, "cm") + '<span class="m"> /mes</span>') + '</td></tr>').join("") + '</table>' +
+        '<td class="n"' + (c.peor === "kgMes" || c.peor === "cmMes" ? ' style="background:var(--red-soft)"' : '') + '>' + (c.kgMes == null && c.cmMes == null ? '<span class="m">sin medidas</span>' : sg(c.kgMes, "kg") + ' · ' + sg(c.cmMes, "cm") + '<span class="m"> /mes</span>') + '</td></tr>').join("") + '</table>' +
       (zd.salen && zd.salen.length ? '<div class="empty"><span class="g">Salen de la zona esta semana:</span> ' + zd.salen.map(esc).join(" · ") + ' 👏</div>' : '') +
-      '<div class="empty" style="font-size:12px">Nota de 0 a 100 frente a tus otras clientas: 50 es la media y cuanto más baja, peor va. Cuenta el cumplimiento de 30 días (lo que más pesa), los kg y cm perdidos en las últimas 6 semanas y el ritmo de kg y cm perdidos al mes desde su primera medición. En Recurrencia no cuenta el ritmo desde el inicio, porque es normal que se estabilicen. ' +
+      '<div class="empty" style="font-size:12px">Nota de 0 a 100 frente a tus otras clientas: 50 es la media y cuanto más baja, peor va. Cuenta el cumplimiento de 30 días (lo que más pesa), los kg y cm perdidos en las últimas 6 semanas y el ritmo de kg y cm perdidos al mes desde su primera medición, a todas por igual (también en Recurrencia). ' +
       'En rojo, lo que más la hunde. Ojo con las que tienen otro objetivo (ganar fuerza, recomposición): el peso no lo cuenta todo. Cada lunes se recalcula y se marcan las que entran y las que salen.' +
       (zd.con6s ? '' : ' Los datos de las últimas 6 semanas empiezan a llegar en la actualización del lunes.') + '</div></div>';
   }
