@@ -231,24 +231,33 @@ function render(d) {
     '<div><div class="m" style="font-size:12px;margin:0 0 6px"><span class="src">NOTION</span>🔴 En rojo en el semáforo de la reunión' + (sm ? ' del ' + fdate(sm.fecha) + (sm.url ? ' · <a href="' + esc(sm.url) + '" target="_blank" style="color:var(--gold)">abrir</a>' : "") : "") + ' (' + (sm ? sm.rojo.length : 0) + ')</div>' + semBox + '</div>' +
     '<div><div class="m" style="font-size:12px;margin:0 0 6px"><span class="src">TRAINERSTUDIO</span>Cumplimiento del ' + O.riesgo + '% o menos en 30 días (' + rg.length + ')</div>' + cumBox + '</div></div>';
 
-  // 4a) Zona de descenso (idea de Antonio, 17/12): las que menos avanzan para el tiempo que llevan
+  // 4a) Zona de descenso (idea de Antonio, 17/12; criterios de Alberto del 17/12): las que menos avanzan para el tiempo que llevan
   const zd = d.descenso;
   if (zd && zd.lista && zd.lista.length) {
-    const ETQ = { c30: "Cumplimiento", kg6: "Peso últimas 6 sem.", cm6: "Cintura últimas 6 sem.", kgMes: "Ritmo de peso", cmMes: "Ritmo de cintura" };
-    const sg = (x, u, inv) => x == null ? '<span class="m">—</span>' : (x > 0 ? "−" : x < 0 ? "+" : "") + nf(Math.abs(x), 1) + " " + u;   // positivo = ha perdido
+    const ETQ = { c30: "Cumplimiento 30 d", c6s: "Cumplimiento 6 sem.", kgMes: "Ritmo desde el inicio", kg30: "Kg últimos 30 d", rev: "Revisiones" };
+    const sg = (x, u) => x == null ? null : (x > 0 ? "−" : x < 0 ? "+" : "") + nf(Math.abs(x), 1) + " " + u;   // positivo = ha perdido
     const cel = (c, k, html) => '<td class="n"' + (c.peor === k ? ' style="background:var(--red-soft)"' : '') + '>' + html + '</td>';
+    const pc = x => x == null ? null : '<span class="' + (x < 50 ? "r" : x < 70 ? "a" : "") + '">' + nf(x) + '%</span>';
+    const nd = (x, t) => x == null ? '<span class="m">' + (t || "—") + '</span>' : x;
+    const COL = { verde: "var(--green)", amarillo: "#e0c341", naranja: "var(--amber)", rojo: "var(--red)" };
+    const rev = c => !(c.revs && c.revs.length) ? '<span class="m">sin color</span>' :
+      c.revs.map(r => '<span title="Revisión ' + r.n + ': ' + esc(r.txt) + '" style="display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:4px;vertical-align:-2px;background:' + COL[r.color] + '"></span>').join("");
     const mov = c => c.nueva ? '<span class="badge red" style="margin-left:6px">entra</span>' : c.puestoAnterior ? (c.puestoAnterior > c.puesto ? ' <span class="r" title="Antes ' + c.puestoAnterior + 'º">▲</span>' : c.puestoAnterior < c.puesto ? ' <span class="g" title="Antes ' + c.puestoAnterior + 'º">▼</span>' : '') : '';
+    const alerta = c => c.revAlerta ? '<span class="badge red" style="margin-left:6px" title="Sus 2 últimas revisiones están en naranja o rojo">2 revisiones en naranja/rojo</span>' : '';
     h += '<h2>Zona de descenso <span>las ' + zd.lista.length + ' que menos avanzan para el tiempo que llevan, de ' + zd.evaluadas + ' clientas con 4 semanas o más' + (zd.anterior ? ' · comparado con la semana del ' + fdate(zd.anterior) : '') + '</span></h2>' +
-      '<div class="box"><table><tr><th>#</th><th>Clienta</th><th class="n">Nota</th><th class="n">Cumplimiento 30 d</th><th class="n">Últimas 6 semanas</th><th class="n">Ritmo desde el inicio</th></tr>' +
-      zd.lista.map(c => '<tr><td>' + c.puesto + '</td><td>' + esc(c.nombre) + mov(c) + '<div class="m" style="font-size:11.5px">' + esc(c.fase) + ' · semana ' + c.semanas + ' · flojea en: ' + (ETQ[c.peor] || "—") + '</div></td>' +
+      '<div class="box" style="overflow-x:auto"><table><tr><th>#</th><th>Clienta</th><th class="n">Nota</th><th class="n">Cumplimiento<br>30 días</th><th class="n">Cumplimiento<br>6 semanas</th><th class="n">Ritmo desde<br>el inicio</th><th class="n">Peso últimos<br>30 días</th><th class="n">2 últimas<br>revisiones</th></tr>' +
+      zd.lista.map(c => '<tr><td>' + c.puesto + '</td><td>' + esc(c.nombre) + mov(c) + alerta(c) + '<div class="m" style="font-size:11.5px">' + esc(c.fase) + ' · semana ' + c.semanas + ' · flojea en: ' + (ETQ[c.peor] || "—") + '</div></td>' +
         '<td class="n"><span class="' + (c.nota < 15 ? "r" : "a") + '">' + c.nota + '</span><span class="m">/100</span></td>' +
-        cel(c, "c30", nf(c.c30) + "%") +
-        '<td class="n"' + (c.peor === "kg6" || c.peor === "cm6" ? ' style="background:var(--red-soft)"' : '') + '>' + (c.kg6 == null && c.cm6 == null ? '<span class="m">desde el lunes</span>' : sg(c.kg6, "kg") + ' · ' + sg(c.cm6, "cm")) + '</td>' +
-        '<td class="n"' + (c.peor === "kgMes" || c.peor === "cmMes" ? ' style="background:var(--red-soft)"' : '') + '>' + (c.kgMes == null && c.cmMes == null ? '<span class="m">sin medidas</span>' : sg(c.kgMes, "kg") + ' · ' + sg(c.cmMes, "cm") + '<span class="m"> /mes</span>') + '</td></tr>').join("") + '</table>' +
+        cel(c, "c30", pc(c.c30)) +
+        cel(c, "c6s", nd(pc(c.c6s), "desde el lunes")) +
+        cel(c, "kgMes", nd(c.kgMes == null ? null : sg(c.kgMes, "kg") + '<span class="m"> /mes</span>', "sin medidas")) +
+        cel(c, "kg30", nd(sg(c.kg30, "kg"), "desde el lunes")) +
+        cel(c, "rev", rev(c)) + '</tr>').join("") + '</table>' +
       (zd.salen && zd.salen.length ? '<div class="empty"><span class="g">Salen de la zona esta semana:</span> ' + zd.salen.map(esc).join(" · ") + ' 👏</div>' : '') +
-      '<div class="empty" style="font-size:12px">Nota de 0 a 100 frente a tus otras clientas: 50 es la media y cuanto más baja, peor va. Cuenta el cumplimiento de 30 días (lo que más pesa), los kg y cm perdidos en las últimas 6 semanas y el ritmo de kg y cm perdidos al mes desde su primera medición, a todas por igual (también en Recurrencia). ' +
-      'En rojo, lo que más la hunde. Ojo con las que tienen otro objetivo (ganar fuerza, recomposición): el peso no lo cuenta todo. Cada lunes se recalcula y se marcan las que entran y las que salen.' +
-      (zd.con6s ? '' : ' Los datos de las últimas 6 semanas empiezan a llegar en la actualización del lunes.') + '</div></div>';
+      '<div class="empty" style="font-size:12px"><span class="src">TRAINERSTUDIO</span><span class="src">NOTION</span> Nota de 0 a 100: cuanto más baja, peor va. Cuenta, por orden de peso: el cumplimiento de los últimos 30 días y las 2 últimas revisiones del Cuadro de Mandos (el color del comentario: verde bien, naranja o rojo mal), ' +
+      'y después el cumplimiento de las últimas 6 semanas, el ritmo de kg perdidos al mes desde su primera medición (a todas por igual, también en Recurrencia) y los kg perdidos en los últimos 30 días. Los cm de cintura ya no cuentan. ' +
+      'Si una clienta tiene sus 2 últimas revisiones en naranja o rojo, entra siempre en la zona. Pasa el ratón por los puntos para leer el comentario. En rojo, lo que más la hunde. Cada lunes se recalcula y se marcan las que entran y las que salen.' +
+      (zd.con6s ? '' : ' El cumplimiento de 6 semanas y el peso de los últimos 30 días llegan con la actualización del lunes.') + '</div></div>';
   }
 
   // 4b) Client Vision (formularios de final de fase) del mes
