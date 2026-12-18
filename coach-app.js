@@ -136,7 +136,7 @@ function render(d) {
   const zd = d.descenso;
   if (zd && zd.todas && zd.todas.length) {
     const ETQ = { c30: "Cumplimiento 30 d", c6s: "Cumplimiento 6 sem.", kgMes: "Ritmo desde el inicio", kg30: "Kg últimos 30 d", rev: "Revisiones" };
-    const sinDatoTS = zd.con6s ? "sin dato" : "llega el lunes";
+    const sinDatoTS = zd.con6s ? "sin dato" : "llega hoy";
     const sg = (x, u) => x == null ? null : (x > 0 ? "−" : x < 0 ? "+" : "") + nf(Math.abs(x), 1) + " " + u;   // positivo = ha perdido
     const cel = (c, k, html) => '<td class="n"' + (c.peor === k ? ' style="background:var(--red-soft);box-shadow:inset 0 0 0 1.5px var(--red)"' : '') + '>' + html + '</td>';
     const pc = x => x == null ? null : '<span class="' + (x < 50 ? "r" : x < 70 ? "a" : "") + '">' + nf(x) + '%</span>';
@@ -179,7 +179,7 @@ function render(d) {
       '<div class="empty" style="font-size:12px"><span class="src">TRAINERSTUDIO</span><span class="src">NOTION</span> Nota de 0 a 100: cuanto más baja, peor va; entran en la zona las que tienen ' + zd.corte + ' o menos, sean las que sean. Lo que más pesa es el cumplimiento de los últimos 30 días y las 3 últimas revisiones del Cuadro de Mandos (el color del comentario). ' +
       'Después cuentan el cumplimiento de las últimas 6 semanas, el ritmo de kg perdidos al mes desde su primera medición (a todas por igual, también en Recurrencia) y los kg perdidos en los últimos 30 días. Los cm de cintura ya no cuentan. ' +
       'Los datos de TrainerStudio se comparan con tus otras clientas: 50 es la media. Cada lunes se recalcula y se marcan las que entran y las que salen.' +
-      (zd.con6s ? '' : ' El cumplimiento de 6 semanas y el peso de los últimos 30 días se empiezan a recoger en la actualización del lunes 21/12; hasta entonces la nota se calcula con el resto.') + '</div></div>';
+      (zd.con6s ? '' : ' El cumplimiento de 6 semanas, el peso de los últimos 30 días y los pasos llegan con la actualización de hoy; hasta entonces la nota se calcula con el resto.') + '</div></div>';
   }
 
   // 4b) Client Vision (formularios de final de fase) del mes
