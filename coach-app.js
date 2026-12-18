@@ -146,10 +146,11 @@ function render(d) {
     const rev = c => !(c.revs && c.revs.length) ? '<span class="m">sin color</span>' : c.revs.map(r => dot(COL[r.color], "Revisión " + r.n + ": " + esc(r.txt))).join("");
     const mov = c => c.nueva ? '<span class="badge red" style="margin-left:6px">entra</span>' : c.puestoAnterior ? (c.puestoAnterior > c.puesto ? ' <span class="r" title="Antes ' + c.puestoAnterior + 'º">▲</span>' : c.puestoAnterior < c.puesto ? ' <span class="g" title="Antes ' + c.puestoAnterior + 'º">▼</span>' : '') : '';
     const alerta = c => c.revAlerta ? '<div style="margin-top:3px"><span class="badge red" title="2 o más de sus 3 últimas revisiones están en naranja o rojo: entra siempre en la zona">2 de 3 revisiones en naranja/rojo</span></div>' : '';
+    const np = x => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");   // 8.065 y 10.257 con el mismo formato
     const pasos = p => {
       if (!p || p.ult == null) return '<span class="m">' + (zd.con6s ? "sin dato" : "llega hoy") + '</span>';
       const d = p.ant == null ? null : p.ult - p.ant, fl = d == null ? '' : d > 0 ? ' <span class="g">▲</span>' : d < 0 ? ' <span class="r">▼</span>' : ' <span class="m">=</span>';
-      return (p.ant == null ? '' : '<span class="m">' + nf(p.ant) + ' → </span>') + '<b>' + nf(p.ult) + '</b>' + fl +
+      return (p.ant == null ? '' : '<span class="m">' + np(p.ant) + ' → </span>') + '<b>' + np(p.ult) + '</b>' + fl +
         '<div class="m" style="font-size:11px">' + (p.ant == null ? '' : fdate(p.antF) + ' · ') + fdate(p.ultF) + '</div>';
     };
     const fila = (c, conMov) => '<tr><td>' + c.puesto + '</td><td>' + esc(c.nombre) + (conMov ? mov(c) : '') + '<div class="m" style="font-size:11.5px">' + esc(c.fase) + ' · semana ' + c.semanas + ' · flojea en: ' + (ETQ[c.peor] || "—") + '</div>' + alerta(c) + '</td>' +
