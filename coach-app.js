@@ -170,11 +170,11 @@ function render(d) {
       '<span>Kg: <b>−0,9 kg</b> = ha perdido · <b>+0,5 kg</b> = ha ganado</span>' +
       '<span>Pasos: media de 7 días que suben cada finde (la anterior → la última, con sus fechas) · <span class="g">▲</span> sube <span class="r">▼</span> baja · no cuenta en la nota</span></div>';
     h += '<h2>Zona de descenso <span>' + zd.lista.length + ' de ' + zd.evaluadas + ' clientas: las que tienen ' + zd.corte + ' puntos o menos' + (zd.alertas ? ' y las que llevan 2 de sus 3 últimas revisiones en naranja o rojo' : '') + (zd.anterior ? ' · comparado con la semana del ' + fdate(zd.anterior) : '') + '</span></h2>' +
-      '<div class="box" style="overflow-x:auto">' + leyenda + '<table>' + cab +
+      '<div class="box" style="overflow-x:auto">' + leyenda + '<table style="font-size:12.5px">' + cab +
       (zd.lista.length ? zd.lista.map(c => fila(c, true)).join("") : '<tr><td colspan="9" class="empty">Ninguna clienta por debajo de ' + zd.corte + ' puntos 🎉</td></tr>') + '</table>' +
       (zd.salen && zd.salen.length ? '<div class="empty"><span class="g">Salen de la zona esta semana:</span> ' + zd.salen.map(esc).join(" · ") + ' 👏</div>' : '') +
       '<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--gold);font-size:13px;font-weight:600">Ver la nota de todas tus clientas (' + zd.todas.length + ')</summary>' +
-      '<table style="margin-top:8px">' + cab + zd.todas.map(c => fila(c, false)).join("") + '</table>' +
+      '<table style="margin-top:8px;font-size:12.5px">' + cab + zd.todas.map(c => fila(c, false)).join("") + '</table>' +
       (zd.fuera && zd.fuera.length ? '<div class="empty">No se evalúan todavía: ' + zd.fuera.map(f => esc(f.nombre) + ' <span class="m">(' + esc(f.motivo) + ')</span>').join(" · ") + '</div>' : '') + '</details>' +
       '<div class="empty" style="font-size:12px"><span class="src">TRAINERSTUDIO</span><span class="src">NOTION</span> Nota de 0 a 100: cuanto más baja, peor va; entran en la zona las que tienen ' + zd.corte + ' o menos, sean las que sean. Lo que más pesa es el cumplimiento de los últimos 30 días y las 3 últimas revisiones del Cuadro de Mandos (el color del comentario). ' +
       'Después cuentan el cumplimiento de las últimas 6 semanas, el ritmo de kg perdidos al mes desde su primera medición (a todas por igual, también en Recurrencia) y los kg perdidos en los últimos 30 días. Los cm de cintura ya no cuentan. ' +
